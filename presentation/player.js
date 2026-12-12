@@ -1,0 +1,54 @@
+'use strict';
+// Plays the story: right arrow / space / click = on, left arrow = back, number keys = jump, F = full screen.
+(async () => {
+  const ask = new URLSearchParams(location.search), canvas = document.getElementById('stage'), hint = document.getElementById('hint'), veil = document.getElementById('veil');
+  await Promise.all([...document.fonts].map(f => f.load()));
+  const kit = { SPRITES, font: 'Titillium Web', colors: { light: COLOR.light, blue: COLOR.blue, dark: COLOR.dark, lime: COLOR.lime } };
+  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), cells: INNVALLEY, outlines: OUTLINES });
+  if (ask.has('note')) ['without', 'with'].forEach(k => { const n = story.inside[k].scene.userData.note; if (n) n.visible = ask.get('note') !== '0'; });
+
+  // ---------- film: every picture is sent to the small local server ----------
+  if (ask.has('render')) {
+    const fps = +(ask.get('fps') || 30), w = +(ask.get('w') || 1920), only = ask.get('at'), log = m => fetch('/log', { method: 'POST', body: String(m) });
+    window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
+    story.size(w, w * 9 / 16);
+    const HOLD = { 'InnValley logo': 1.3, 'Small timeline': 0.6, 'START points at today': 1.4, '2036, first triangle': 0.7, 'Inside: without our solution': 1.0, 'Back at START': 0.9, '2036, second triangle': 0.8, 'Inside: paused before the pick-up': 2.2, 'Both triangles, the first one grey': 1.3, 'World Direct logo': 3.5 };
+    const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
+    const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
+    for (const stop of STOPS) {
+      for (; t < stop.t - 1e-6; t = Math.min(stop.t, t + dt)) { frames.push([t, live, flow]); live += dt; flow += dt * flowSpeed(t); }
+      t = stop.t; for (let h = 0; h < HOLD[stop.name]; h += dt) { frames.push([t, live, flow]); live += dt; flow += dt * flowSpeed(t); }
+    }
+    await log(`story ${total.toFixed(2)} s, film ${(frames.length / fps).toFixed(2)} s, stops ${STOPS.map(s => s.name + ' ' + s.t.toFixed(2)).join(' | ')}`);
+    if (only) { for (const v of only.split(',')) { const i = frames.findIndex(f => f[0] >= +v - 1e-6), f = frames[i < 0 ? frames.length - 1 : i]; story.draw(f[0], f[1], f[2]); await send((+v).toFixed(2).padStart(5, '0')); } }
+    else for (let i = 0; i < frames.length; i++) { story.draw(...frames[i]); await send(String(i).padStart(5, '0')); }
+    await fetch('/done', { method: 'POST' }); return;
+  }
+
+  // ---------- live ----------
+  let t = 0, goal = STOPS[0].t, rate = 1, live = 0, flow = 0, last = 0, note = 0;
+  const fit = () => { const w = Math.min(innerWidth, innerHeight * 16 / 9), px = Math.min(1920, Math.round(w * Math.min(devicePixelRatio || 1, 2))); canvas.style.width = w + 'px'; canvas.style.height = w * 9 / 16 + 'px'; story.size(px, Math.round(px * 9 / 16)); };
+  const tell = text => { hint.textContent = text; hint.classList.add('on'); clearTimeout(note); note = setTimeout(() => hint.classList.remove('on'), 2600); };
+  const next = () => { if (t < goal - 1e-4) { rate = Math.max(rate, (goal - t) / 0.4); return; } const s = STOPS.find(s => s.t > t + 1e-3); if (s) { goal = s.t; rate = 1; } };
+  const jump = s => { veil.width = canvas.width; veil.height = canvas.height; story.draw(t, live, flow); veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = 'opacity .3s'; veil.style.opacity = 0; t = goal = s.t; rate = 1; };
+  const back = () => { const at = t < goal - 1e-4 ? STOPS.filter(s => s.t < goal - 1e-3) : STOPS.filter(s => s.t < t - 1e-3); if (at.length) jump(at[at.length - 1]); };
+  addEventListener('keydown', e => {
+    if (e.repeat) return; const k = e.key;
+    if (['ArrowRight', ' ', 'Enter', 'PageDown', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); back(); }
+    else if (k >= '1' && k <= '9' && STOPS[+k - 1]) jump(STOPS[+k - 1]);
+    else if (k === '0' && STOPS[9]) jump(STOPS[9]);
+    else if (k === 'Home') { t = 0; goal = STOPS[0].t; rate = 1; }
+    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (k === 'n' || k === 'N') ['without', 'with'].forEach(s => { const m = story.inside[s].scene.userData.note; if (m) m.visible = !m.visible; });
+  });
+  canvas.addEventListener('click', next); veil.style.pointerEvents = 'none'; addEventListener('resize', fit); fit();
+  if (ask.has('t')) t = goal = +ask.get('t');
+  tell('Right arrow, space or click: on  \u00b7  Left arrow: back  \u00b7  F: full screen');
+  const loop = now => {
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
+    live += dt; flow += dt * flowSpeed(t); if (t < goal) t = Math.min(goal, t + dt * rate);
+    story.draw(t, live, flow); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop); window.story = story;
+})();

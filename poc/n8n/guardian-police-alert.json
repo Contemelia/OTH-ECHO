@@ -1,0 +1,46 @@
+{
+  "name": "Guardian: police alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "guardian-police-alert",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b1f0c1d2-0001-4a00-9000-000000000001",
+      "name": "Alert from Guardian",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "guardian-police-alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.body || $input.first().json;\nconst lines = [\n  `POLICE CASE ${e.caseId}`,\n  `Victim: ${e.victim || 'Maria Gruber, 78, Innsbruck'}`,\n  `Caller claims: ${e.claimed_identity || '-'}`,\n  `Story: ${e.story || '-'}`,\n  `Demand: ${e.demand || '-'}`,\n  `Pickup: ${e.pickup_time || '?'} at ${e.pickup_location || '?'}`,\n  `Courier: ${e.courier || '-'}`,\n  `Caller number: ${e.caller_number || '-'}`,\n  `Scam risk: ${e.risk ?? '-'} (${(e.tactics || []).join(', ')})`\n];\nreturn [{ json: { caseId: e.caseId, status: 'dispatched', summary: lines.join('\\n'), evidence: e } }];"
+      },
+      "id": "b1f0c1d2-0002-4a00-9000-000000000002",
+      "name": "Build police case",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [260, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { caseId: $json.caseId, status: $json.status, summary: $json.summary } }}",
+        "options": {}
+      },
+      "id": "b1f0c1d2-0003-4a00-9000-000000000003",
+      "name": "Reply to Guardian",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [520, 0]
+    }
+  ],
+  "connections": {
+    "Alert from Guardian": { "main": [[{ "node": "Build police case", "type": "main", "index": 0 }]] },
+    "Build police case": { "main": [[{ "node": "Reply to Guardian", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

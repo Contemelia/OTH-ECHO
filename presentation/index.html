@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo story</title>
+<style>
+@font-face { font-family: 'Titillium Web'; font-weight: 300; src: url(fonts/titillium-300.woff2) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-weight: 400; src: url(fonts/titillium-400.woff2) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-weight: 600; src: url(fonts/titillium-600.woff2) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-weight: 700; src: url(fonts/titillium-700.woff2) format('woff2'); }
+html, body { margin: 0; height: 100%; background: #03121f; overflow: hidden; }
+body { display: grid; place-items: center; }
+#frame { position: relative; line-height: 0; cursor: none; }
+#stage, #veil { display: block; }
+#veil { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+#hint { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); padding: .5em 1.1em; border-radius: 2em; background: rgba(0, 20, 36, .6); color: #dcebf7; font: 400 15px/1.3 'Titillium Web', sans-serif; white-space: nowrap; opacity: 0; transition: opacity .5s; pointer-events: none; }
+#hint.on { opacity: 1; }
+/* the controls: only there while the mouse moves; the list of keys opens with H */
+#frame.awake { cursor: default; }
+#bar, #keys { position: absolute; left: 50%; font: 600 calc(5.4 * var(--p))/1.2 'Titillium Web', sans-serif; color: #dcebf7; background: rgba(0, 24, 41, .95); opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap; z-index: 5; }
+#bar { bottom: 2.4%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(1 * var(--p)); padding: calc(1.5 * var(--p)) calc(2 * var(--p)); border: 2px solid #1d4c70; }
+#frame.awake #bar, #keys.on { opacity: 1; pointer-events: auto; }
+#bar button { all: unset; cursor: pointer; padding: calc(2 * var(--p)) calc(4 * var(--p)); } #bar button:hover { background: #006EAD; color: #fff; } #bar b { color: #AFCA0B; font-weight: 700; margin-right: calc(1.6 * var(--p)); } #where { padding: 0 calc(3 * var(--p)); color: #8fb6d6; min-width: 3.4em; text-align: center; }
+#keys { top: 50%; transform: translate(-50%, -50%); border: 2px solid #AFCA0B; padding: calc(8 * var(--p)) calc(11 * var(--p)); display: grid; grid-template-columns: auto auto; gap: calc(3.4 * var(--p)) calc(10 * var(--p)); font-size: calc(7.4 * var(--p)); } #keys b { color: #AFCA0B; font-weight: 700; }
+/* the words of the call: --p is one small pixel of the picture */
+#say { position: absolute; inset: 0; line-height: 1.12; pointer-events: none; overflow: hidden; font-family: 'Titillium Web', sans-serif; transition: opacity .25s; }
+#say.off { opacity: 0; }
+#say .bubble { --c: #6EA1CF; --ink: #fff; --on: #003A5D; position: absolute; left: calc(14 * var(--p)); top: calc(9 * var(--p)); max-width: calc(300 * var(--p)); animation: say-in .28s cubic-bezier(.2, 1.5, .4, 1); transform-origin: 85% 100%; filter: drop-shadow(0 calc(2 * var(--p)) 0 rgba(0, 12, 24, .45)); }
+#say .bubble.same { animation: say-next .2s cubic-bezier(.2, 1.5, .4, 1); }
+#say .scammer { --c: #ff4148; --on: #fff; } #say .maria { --c: #C4E2FA; } #say .guardian, #say .ai { --c: #AFCA0B; }
+#say .who { display: inline-block; margin-left: calc(6 * var(--p)); padding: calc(1 * var(--p)) calc(5 * var(--p)); background: var(--c); color: var(--on); font-size: calc(8.5 * var(--p)); font-weight: 600; }
+#say .edge, #say p { clip-path: polygon(0 calc(4 * var(--p)), calc(2 * var(--p)) calc(4 * var(--p)), calc(2 * var(--p)) calc(2 * var(--p)), calc(4 * var(--p)) calc(2 * var(--p)), calc(4 * var(--p)) 0, calc(100% - 4 * var(--p)) 0, calc(100% - 4 * var(--p)) calc(2 * var(--p)), calc(100% - 2 * var(--p)) calc(2 * var(--p)), calc(100% - 2 * var(--p)) calc(4 * var(--p)), 100% calc(4 * var(--p)), 100% calc(100% - 4 * var(--p)), calc(100% - 2 * var(--p)) calc(100% - 4 * var(--p)), calc(100% - 2 * var(--p)) calc(100% - 2 * var(--p)), calc(100% - 4 * var(--p)) calc(100% - 2 * var(--p)), calc(100% - 4 * var(--p)) 100%, calc(4 * var(--p)) 100%, calc(4 * var(--p)) calc(100% - 2 * var(--p)), calc(2 * var(--p)) calc(100% - 2 * var(--p)), calc(2 * var(--p)) calc(100% - 4 * var(--p)), 0 calc(100% - 4 * var(--p))); }
+#say .edge { background: var(--c); padding: calc(2 * var(--p)); }
+#say p { margin: 0; padding: calc(5 * var(--p)) calc(10 * var(--p)) calc(7 * var(--p)); background: #001f33; color: var(--ink); font-size: calc(21 * var(--p)); font-weight: 700; }
+#say .two { max-width: calc(262 * var(--p)); } #say .two p { font-size: calc(17.5 * var(--p)); } #say .long { max-width: none; } #say .long p { font-size: calc(19 * var(--p)); white-space: nowrap; }      /* a long phrase stays on one line */
+#say span { display: inline-block; opacity: 0; transform: scale(.2) translateY(60%); }
+#say span.on { opacity: 1; transform: none; animation: say-word .18s cubic-bezier(.2, 1.7, .4, 1); }
+#say span.key { color: var(--c); } #say span.key.on { animation: say-key .26s ease-out; }
+#say .tail { position: absolute; right: calc(-6 * var(--p)); bottom: calc(10 * var(--p)); width: calc(6 * var(--p)); height: calc(6 * var(--p)); background: linear-gradient(var(--c), var(--c)) 0 0 / 66% 100% no-repeat, linear-gradient(var(--c), var(--c)) 100% 50% / 34% 34% no-repeat; }
+#say .scammer, #say .guardian, #say .ai { left: auto; right: calc(162 * var(--p)); min-width: calc(84 * var(--p)); }      /* next to the phone */
+#say .maria .tail, #say .guardian .tail, #say .ai .tail { right: auto; bottom: calc(-6 * var(--p)); left: calc(118 * var(--p)); background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 66% no-repeat, linear-gradient(var(--c), var(--c)) 50% 100% / 34% 34% no-repeat; }
+#say .guardian .tail, #say .ai .tail { left: auto; right: calc(58 * var(--p)); }
+#say.chart .bubble { max-width: calc(90 * var(--p)); min-width: 0; right: auto; left: calc(384 * var(--p)); transform-origin: 50% 0; } #say.chart p { font-size: calc(11.5 * var(--p)); padding: calc(3 * var(--p)) calc(7 * var(--p)) calc(4 * var(--p)); } #say.chart .who { font-size: calc(7 * var(--p)); padding: 0 calc(4 * var(--p)); } #say.chart .slot1 { top: calc(53 * var(--p)); } #say.chart .slot2 { top: calc(115 * var(--p)); } #say.chart .slot3 { top: calc(177 * var(--p)); } #say.chart .slot0 { left: calc(30 * var(--p)); top: calc(50 * var(--p)); max-width: calc(190 * var(--p)); } #say.chart .slot0 p { font-size: calc(14 * var(--p)); } #say.chart .tail { display: none; }
+#say .gone { position: absolute; left: calc(24 * var(--p)); top: calc(22 * var(--p)); color: #fff; animation: gone .45s cubic-bezier(.2, 1.5, .4, 1); } #say .gone b { display: block; padding: calc(2 * var(--p)) calc(12 * var(--p)) calc(5 * var(--p)); background: #ff4148; font-size: calc(46 * var(--p)); line-height: 1; } #say .gone span { display: inline-block; opacity: 1; transform: none; padding: calc(3 * var(--p)) calc(12 * var(--p)) calc(5 * var(--p)); background: #001f33; font-size: calc(13 * var(--p)); font-weight: 700; }
+#say .note { position: absolute; left: calc(138 * var(--p)); top: calc((150 + var(--y)) * var(--p)); width: calc(26 * var(--p)); height: calc(14 * var(--p)); opacity: 0; background: radial-gradient(circle, #2f6b4f 0 22%, transparent 23%), #a9d8b4; border: calc(1.5 * var(--p)) solid #2f6b4f; animation: note 1.15s var(--d) cubic-bezier(.5, 0, .8, .6) both; }
+@keyframes gone { from { opacity: 0; transform: scale(1.6); } } @keyframes note { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(236 * var(--p)), calc((-52 - var(--y)) * var(--p))) scale(.45); } }
+#say.mind .bubble { top: auto; right: auto; bottom: calc(5 * var(--p)); left: calc(100 * var(--p)); max-width: calc(370 * var(--p)); transform-origin: 20% 0; } #say.mind p { font-size: calc(15 * var(--p)); padding: calc(2 * var(--p)) calc(8 * var(--p)) calc(4 * var(--p)); white-space: nowrap; } #say.mind .who { font-size: calc(7 * var(--p)); } #say.mind .tail { display: none; }
+@keyframes say-in { from { opacity: 0; transform: scale(.3); } } @keyframes say-next { from { transform: scale(.94); } } @keyframes say-word { from { opacity: 0; transform: scale(.2) translateY(60%); } } @keyframes say-key { from { opacity: 0; transform: scale(.2) rotate(-8deg); } 60% { transform: scale(1.12) rotate(-2deg); } }
+</style>
+</head>
+<body>
+<div id="frame"><canvas id="stage"></canvas><canvas id="veil"></canvas><div id="hint"></div>
+<div id="bar"><button data-do="back"><b>&larr;</b>Back</button><span id="where"></span><button data-do="next"><b>&rarr;</b>Next</button><button data-do="replay"><b>R</b>Replay</button><button data-do="sound"><b>M</b><span id="sound">Sound off</span></button><button data-do="full"><b>F</b><span id="full">Full screen</span></button><button data-do="keys"><b>H</b>Keys</button></div>
+<div id="keys"><b>&rarr; &nbsp; Space &nbsp; Enter &nbsp; Click</b><span>Next</span><b>&larr; &nbsp; Backspace</b><span>Back, stops the voices</span><b>R</b><span>Play this slide again</span><b>F</b><span>Full screen on and off</span><b>Esc</b><span>Exit full screen, close this list</span><b>M</b><span>Sound on and off</span><b>1 to 9, 0</b><span>Jump to slide 1 to 10</span><b>Shift + 1 to 9, 0</b><span>Jump to slide 11 to 20</span><b>Home &nbsp; End</b><span>First slide, last slide</span><b>H</b><span>Show this list</span></div></div>
+<script src="three.min.js"></script>
+<script src="shapes.js"></script>
+<script src="sky.js"></script>
+<script src="inside.js"></script>
+<script src="news.js"></script>
+<script src="agent.js"></script><script src="ending.js"></script>
+<script src="voices.js"></script><script src="call.js"></script><script src="house.js"></script>
+<script src="story.js"></script>
+<script src="player.js"></script>
+</body>
+</html>

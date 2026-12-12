@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guardian · live call protection</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span><span id="product">Guardian</span><span class="sub">live call protection · network view</span></div>
+    <div class="pills" id="pills"></div>
+  </header>
+
+  <main>
+    <section class="card call">
+      <div class="call-head">
+        <div>
+          <div class="label">Incoming call to</div>
+          <div class="big">Maria Gruber, 78 <span class="muted">· landline, Innsbruck</span></div>
+        </div>
+        <div class="caller">
+          <div class="label">Caller</div>
+          <div class="big" id="callerId">+43 512 99 87 61</div>
+          <div class="muted small">claims: <span id="claimed">–</span></div>
+        </div>
+      </div>
+      <div id="banner" class="banner hidden"></div>
+      <div id="transcript" class="transcript"><div class="empty">Press <b>Start scam call</b> (or Space) to begin.</div></div>
+      <div class="controls">
+        <button id="btnScript" class="primary">▶ Start scam call</button>
+        <button id="btnLive">🎙 Live mic</button>
+        <button id="btnTakeover">⚡ Take over now</button>
+        <button id="btnEnd">■ End call</button>
+        <button id="btnReset" class="ghost">↺ Reset</button>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="card">
+        <div class="label">Scam risk</div>
+        <div class="meter"><div id="meterFill"></div></div>
+        <div class="risk-row"><span id="riskValue" class="risk">0</span><span id="riskText" class="muted">Listening…</span></div>
+        <div class="label space">Manipulation X-ray</div>
+        <div id="tactics" class="tactics"></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Status</div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="card safe hidden" id="safeCard">
+        <div class="label">What Maria hears now (safe channel)</div>
+        <p>“Maria, this is <span class="pname">Guardian</span>. That caller is not the police. Lukas is fine. You are safe. We are handling the call and the police are on their way.”</p>
+      </div>
+
+      <div class="card">
+        <div class="label">Evidence log</div>
+        <ol id="log" class="log"></ol>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

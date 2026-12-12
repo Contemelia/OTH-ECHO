@@ -1,0 +1,131 @@
+{
+  "name": "Guardian · scam case router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "guardian-case",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e01",
+      "name": "Case from Guardian",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "guardian-case"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns Guardian's raw case into what each receiving agent needs.\nconst c = $input.first().json.body ?? $input.first().json;\nconst facts = (c.evidence || []).map(e => `- ${e.field}: ${e.value} [${e.status}] (${e.source || ''})`).join('\\n');\nconst isBank = c.type === 'bank_hold_request';\nreturn [{ json: {\n  route: isBank ? 'bank' : 'police',\n  guardian_ref: c.ref,\n  received_at: c.received_at,\n  victim: c.victim,\n  risk: c.risk,\n  tactics: c.tactics,\n  request: c.message,\n  evidence_text: facts,\n  transcript: (c.transcript || []).join('\\n'),\n  subject: isBank\n    ? `[Guardian ${c.ref}] Hold request: active scam call on ${c.victim}`\n    : `[Guardian ${c.ref}] Scam in progress: ${c.victim}`\n}}];"
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e02",
+      "name": "Build case file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+                "conditions": [
+                  { "leftValue": "={{ $json.route }}", "rightValue": "bank", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Bank"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+                "conditions": [
+                  { "leftValue": "={{ $json.route }}", "rightValue": "police", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Police"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e03",
+      "name": "Route to agent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Stand-in for the bank's helpline agent API (2036: a bank fraud API).\nconst c = $input.first().json;\nreturn [{ json: { ok: true, agent: 'Alpenbank helpline agent', action: '24h hold on cash withdrawals > EUR 1,000 and outgoing instant transfers; branch alerted', bank_ref: 'ALB-' + Math.floor(10000 + Math.random()*89999), guardian_ref: c.guardian_ref } }];"
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e04",
+      "name": "Bank helpline agent (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Stand-in for a police intake interface (2036: operator → police case API).\nconst c = $input.first().json;\nreturn [{ json: { ok: true, agent: 'Police cybercrime unit', action: 'Case opened, unit assigned', police_ref: 'W-' + Math.floor(10000 + Math.random()*89999), guardian_ref: c.guardian_ref, evidence_received: c.evidence_text.split('\\n').filter(Boolean).length } }];"
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e05",
+      "name": "Police intake (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 400]
+    },
+    {
+      "parameters": {
+        "fromEmail": "guardian@example.com",
+        "toEmail": "your-team@example.com",
+        "subject": "={{ $('Build case file').item.json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $('Build case file').item.json.request }}\n\nEvidence:\n{{ $('Build case file').item.json.evidence_text }}\n\nTranscript:\n{{ $('Build case file').item.json.transcript }}",
+        "options": {}
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e06",
+      "name": "Email case file (optional)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 520],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "2f1c7e34-1a0b-4c55-9d1e-0a1b2c3d4e07",
+      "name": "Reply to Guardian",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Case from Guardian": { "main": [[{ "node": "Build case file", "type": "main", "index": 0 }]] },
+    "Build case file": { "main": [[{ "node": "Route to agent", "type": "main", "index": 0 }]] },
+    "Route to agent": {
+      "main": [
+        [{ "node": "Bank helpline agent (mock)", "type": "main", "index": 0 }],
+        [{ "node": "Police intake (mock)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Bank helpline agent (mock)": { "main": [[{ "node": "Reply to Guardian", "type": "main", "index": 0 }]] },
+    "Police intake (mock)": {
+      "main": [[
+        { "node": "Reply to Guardian", "type": "main", "index": 0 },
+        { "node": "Email case file (optional)", "type": "main", "index": 0 }
+      ]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

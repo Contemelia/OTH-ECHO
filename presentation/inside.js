@@ -69,7 +69,7 @@ const INSIDE = (() => {
     w.fillStyle = '#dbe9f3'; w.beginPath(); w.moveTo(0, 450); w.quadraticCurveTo(250, 400, 512, 455); w.lineTo(512, 512); w.lineTo(0, 512); w.fill();
     w.fillStyle = '#15344c'; for (let i = 0; i < 12; i++) { const x = i * 46 + noise(i) * 20, h = 45 + noise(i + 4) * 35; w.beginPath(); w.moveTo(x, 450 - h); w.lineTo(x + 18, 452); w.lineTo(x - 18, 452); w.fill(); }
     const WX = 0.62, WY = 1.5, sill = mat(0xf0ebdf);
-    add(scene, new THREE.PlaneGeometry(1.2, 1.2), glow(0xffffff, { map: new THREE.CanvasTexture(wc) }), WX, WY, WALL + 0.02, false);
+    const outside = add(scene, new THREE.PlaneGeometry(1.2, 1.2), glow(0xffffff, { map: new THREE.CanvasTexture(wc) }), WX, WY, WALL + 0.02, false);
     [[0, 0.63, 1.34, 0.08], [0, -0.63, 1.34, 0.08], [-0.63, 0, 0.08, 1.34], [0.63, 0, 0.08, 1.34], [0, 0, 0.045, 1.2], [0, 0.2, 1.2, 0.035]].forEach(q => add(scene, box(q[2], q[3], 0.07), sill, WX + q[0], WY + q[1], WALL + 0.05));
     add(scene, box(1.5, 0.05, 0.2), sill, WX, WY - 0.69, WALL + 0.1);
     const drape = side => {
@@ -240,8 +240,8 @@ const INSIDE = (() => {
       const P = near.palm.localToWorld(V(0, 0.055, 0.026)), ringing = 1 - answer * ease(t, 2.5, 2.7), buzz = ringing * Math.pow(Math.max(0, Math.sin(live * 4.2)), 2);
       phone.position.copy(home).lerp(P, hold); phone.quaternion.copy(flat).slerp(q, Math.max(hold * 0.15, lift)); phone.position.x += Math.sin(live * 70) * 0.0015 * buzz * (1 - hold);
       const dark = 1 - 0.74 * answer * ease(t, 1.95, 2.3); lit.material.color.setRGB((0.5 + 0.2 * buzz) * dark, (0.75 + 0.15 * buzz) * dark, 0.95 * dark); ring.intensity = (0.5 + 0.6 * buzz) * (1 - lift * 0.7);
-      const flick = 1 + 0.012 * Math.sin(live * 9.1) * Math.sin(live * 2.3), L = mix(1, 0.34, mood) * flick;
-      spot.intensity = 0.95 * L; bulb.intensity = 1.05 * L; shade.material.color.setRGB(mix(0.72, 1, L), mix(0.46, 0.85, L), mix(0.27, 0.58, L)); fill.intensity = 0.62 * mix(1, 0.45, mood); red.intensity = 0.62 * mood * (1 + 0.06 * Math.sin(live * 2.2)); moon.intensity = 0.32 + 0.1 * mood;
+      const flick = 1 + 0.012 * Math.sin(live * 9.1) * Math.sin(live * 2.3), L = mix(1, 0.2, mood) * flick;
+      spot.intensity = 0.95 * L; bulb.intensity = 1.05 * L; shade.material.color.setRGB(mix(0.72, 1, L), mix(0.46, 0.85, L), mix(0.27, 0.58, L)); fill.intensity = 0.62 * mix(1, 0.3, mood); red.intensity = mood * (0.86 + 0.14 * Math.sin(live * 2.2) + 0.06 * Math.sin(live * 5.1)); moon.intensity = 0.32 + 0.1 * mood; outside.material.color.setRGB(mix(1, 0.5, mood), mix(1, 0.32, mood), mix(1, 0.42, mood));
       const push = ease(t, -0.5, 3.2); camera.position.set(0.36 + 0.02 * push, 1.2, 4.35 - 0.16 * push); camera.lookAt(0.36, 0.95, 0); camera.updateProjectionMatrix(); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     } };
   }
@@ -303,7 +303,20 @@ const INSIDE = (() => {
     // the phone itself
     const P = 4, pic = place(body, sprite(PW + 2 * P, PH + 2 * P, 0x0a1320), -P, -P, 5), WALLPAPER = [0x5b93c3, 0x4583b5, 0x2d72a6, 0x146296, 0x075483, 0x05466f, 0x043a5d, 0x032e4b];
     const XD = 28.5, XA = 75.5, YB = 163.5, BR = 13.5;
-    const paint = (call, sec, cold, mood) => {
+    // the dark caller: hood without a face, two narrow red eyes (r = radius of the round picture)
+    const NIGHT = [0x09060a, 0x10060b, 0x1a070d, 0x270912, 0x370b16, 0x4a0e1b, 0x601120, 0x771526];
+    const hooded = (s, cx, cy, r, a) => { for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) {
+      const d = Math.hypot(x + 0.5, y + 0.5) - r; if (d >= 0) continue; const k = 21 / r, X = Math.abs(x + 0.5) * k, Y = (y + 0.5) * k; let q = d > -1.5 ? 0xe5383b : [0x8e1a2a, 0x7a1524, 0x64111e, 0x4e0e19][Math.min(3, Math.floor((Y + 21) / 10.5))];
+      if (d <= -1.5) {
+        const w = Y < 5 ? (Y < -17 ? -1 : 13 * Math.pow((Y + 17) / 22, 0.52)) : 13 + (Y - 5) * 0.95; if (X < w) q = w - X < 1.6 * k ? 0x43101b : 0x1c080f;
+        if (Math.hypot(X / 8.2, (Y + 0.5) / 10.5) < 1) q = 0x040205;
+      }
+      s.put(cx + x + P, cy + y + P, q, a);
+    } };
+    const eyesAt = (s, cx, cy, r, open, a) => { if (open <= 0 || a <= 0) return; const tall = open > 0.6 ? 2 : 1, w = r > 18 ? 6 : 4; [-1, 1].forEach(m => { for (let i = 0; i < w; i++) {
+      const x = m > 0 ? cx + 1 + i : cx - 2 - i, y = cy - 1 - Math.floor(i / 2); for (let j = -1; j <= tall; j++) s.put(x + P, y + j + P, 0xb01020, 0.4 * open * a); for (let j = 0; j < tall + (r > 18 && open > 0.9 && i > 1 && i < 5 ? 1 : 0); j++) s.put(x + P, y + j + P, i === 2 || i === 3 ? 0xff8a70 : 0xff2a30, open * a);
+    } }); };
+    const paint = (call, sec, cold, mood, evil = 0) => {
       const tint = h => { const [r, g, b] = hex(h), l = 0.3 * r + 0.59 * g + 0.11 * b; return Math.round(mix(r, l * 0.86, cold)) << 16 | Math.round(mix(g, l * 0.97, cold)) << 8 | Math.round(mix(b, Math.min(255, l * 1.07), cold)); };
       const blend = (a, b, k) => { const p = hex(a), q = hex(b); return Math.round(mix(p[0], q[0], k)) << 16 | Math.round(mix(p[1], q[1], k)) << 8 | Math.round(mix(p[2], q[2], k)); };
       const O = P, warm = h => tint(blend(h, 0x8c3a44, mood * 0.45)), c = pic; c.wipe();
@@ -318,6 +331,7 @@ const INSIDE = (() => {
         const e = edgeOf(X, Y, 6, 6, PW - 12, PH - 12, 11); if (e >= 0) { c.put(x, y, 0x070b11); return; }
         const b = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16, v = clamp((Y - 6) / (PH - 12) * 0.86 + (X - 6) / (PW - 12) * 0.2 - 0.02) * 7, n = Math.floor(v), f = v - n, step = Math.min(7, n + (f > 0.62 + 0.38 * b ? 1 : 0));
         let q = WALLPAPER[step]; if (mood > 0) { const r = mood * clamp(1.15 - Math.hypot((X - PW) / 100, (Y - 105) / 120)) * 5, i = Math.floor(r) + (r - Math.floor(r) > 0.5 + 0.5 * b ? 1 : 0); q = blend(q, 0xa3222e, i * 0.14); }
+        if (evil > 0) { const g = clamp((Y - 10) / (PH - 20) * 0.9 + (X - 52) / PW * 0.22) * 7, m = Math.floor(g); q = blend(q, NIGHT[Math.min(7, m + (g - m > 0.5 + 0.45 * b ? 1 : 0))], evil); }
         c.put(x, y, tint(q));
       });
       const white = 0xffffff, ink = tint(blend(0x03263f, 0x3a1020, mood * 0.6));
@@ -326,21 +340,52 @@ const INSIDE = (() => {
       for (let i = 0; i < 4; i++) for (let j = 0; j <= 1 + i * 1.7; j++) c.put(67 + i * 2 + O, 18 - j + O, white);
       c.round(77 + O, 12 + O, 13, 7, 1.5, white); c.round(78 + O, 13 + O, 11, 5, 0.5, tint(0x2d72a6)); c.round(79 + O, 14 + O, 7, 3, 0, white); for (let j = 14; j < 17; j++) c.put(90 + O, j + O, white);
       // caller
-      const ay = Math.round(mix(47, 38, call)), ar = Math.round(mix(17, 13, call)), big = ar > 15; disc(52, ay, ar, white, 0.85); disc(52, ay, ar - 1, tint(0x3b7cae)); disc(52, ay, ar - 1, 0xa3222e, 0.3 * mood);
+      const ay = 47, ar = Math.round(mix(17, 21, call)), big = ar > 15; disc(52, ay, ar, white, 0.85); disc(52, ay, ar - 1, tint(0x3b7cae)); disc(52, ay, ar - 1, 0xa3222e, 0.3 * mood);
       for (let y = ay - ar; y < ay + ar; y++) for (let x = 52 - ar; x < 52 + ar; x++) {
         if (edgeOf(x, y, 52 - ar, ay - ar, 2 * ar, 2 * ar, ar) >= -2) continue; const s = ar / 17, h = edgeOf(x, y, 52 - Math.round(6 * s), ay - Math.round(10 * s), 2 * Math.round(6 * s), 2 * Math.round(6 * s), 6 * s), b = Math.hypot((x + 0.5 - 52) / (11 * s), (y + 0.5 - ay - 14 * s) / (10 * s));
         if (h < 0 || b < 1) c.put(x + O, y + O, white, x >= 52 + (h < 0 ? 3 : 6) * s ? 0.8 : 1);
       }
-      const ny = Math.round(mix(73, 56, call)); [['Unknown', ny], ['number', ny + 18]].forEach(k => { c.middle(k[0], 52 + O, k[1] + 1 + O, ink, 0.75, 2); c.middle(k[0], 52 + O, k[1] + O, white, 1, 2); });
+      if (evil > 0) hooded(c, 52, ay, ar, evil);
+      const ny = 73; if (call <= 0) [['Unknown', ny], ['number', ny + 18]].forEach(k => { c.middle(k[0], 52 + O, k[1] + 1 + O, ink, 0.75, 2); c.middle(k[0], 52 + O, k[1] + O, white, 1, 2); });
       const off = clamp(1 - call * 2.4), on = clamp(call * 2 - 1); c.middle('Incoming call', 52 + O, 114 + O, ink, 0.6 * off); c.middle('Incoming call', 52 + O, 113 + O, 0xe4f0fa, off);
       if (on > 0) {
-        const time = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; c.middle(time, 52 + O, 96 + O, ink, 0.75 * on, 2); c.middle(time, 52 + O, 95 + O, tint(0xffe1dd), on, 2);
-        ICON.keys.forEach((m, i) => { const x = 28 + (i % 3) * 24, y = 127 + Math.floor(i / 3) * 24 + Math.round(5 * (1 - on)); disc(x, y, 10, white, 0.24 * on); c.rows(m, Math.round(x - m[0].length / 2) + O, Math.round(y - m.length / 2) + O, white, on); });
+        const time = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; c.middle(time, 52 + O, 113 + O, 0x0a0306, 0.75 * on, 2); c.middle(time, 52 + O, 112 + O, 0xff4348, on, 2);
       }
       // red button
       const rx = Math.round(mix(15, 39, call)), ry = Math.round(mix(150, 165, call)); c.round(rx + O, ry + 1 + O, 27, 27, 13.5, tint(0x8f1d24)); c.round(rx + O, ry + O, 27, 27, 13.5, tint(0xe5383b)); c.rows(ICON.down, rx + 5 + O, ry + 10 + O, white);
       c.middle('Decline', XD + O, 183 + O, white, off * (1 - cold)); c.round(36 + O, 198 + O, 32, 2, 0, white, 0.7);
       c.tex.needsUpdate = true;
+    };
+
+    // what lives on the call screen: name with a short glitch, eyes, growling voice line (12 pictures a second)
+    const act = place(body, sprite(PW + 2 * P, PH + 2 * P, 0x2a0710), -P, -P, 6), wave = (a, n) => { const v = Math.sin(a * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const perform = (tick, call, evil, hint) => {
+      act.wipe(); const now = tick / 12, g = call >= 1 ? tick % 31 : 99, slip = g < 2 ? 1 : g === 3 ? -1 : 0;
+      if (hint > 0) { hooded(act, 52, 47, 17, 0.9 * hint); eyesAt(act, 52, 46, 17, 1, hint); }
+      if (call > 0) [['Unknown', 73, 4, 1], ['number', 91, 2, -1]].forEach(k => {
+        const long = [...k[0]].reduce((n, q) => n + (FONT[q][0].length + 1) * 2, -2);
+        [[0, 1, evil > 0.5 ? 0x0a0306 : 0x03263f, 0.75], ...(slip ? [[2 * slip, 0, 0xff2a30, 0.9]] : []), [0, 0, 0xffffff, 1]].forEach(l => { let x = Math.round(52 + P - long / 2); [...k[0]].forEach(q => { FONT[q].forEach((row, j) => { const dx = slip && (j === k[2] || j === k[2] + 1) ? 4 * slip * k[3] : 0; for (let i = 0; i < row.length; i++) if (row[i] === '#') for (let a = 0; a < 4; a++) act.put(x + i * 2 + (a & 1) + dx + l[0], k[1] + P + j * 2 + (a >> 1) + l[1], l[2], l[3]); }); x += (FONT[q][0].length + 1) * 2; }); });
+      });
+      if (evil > 0) {
+        const open = clamp(evil * 2 - 1) * (tick % 67 < 2 ? 0.35 : 1); eyesAt(act, 52, 47, 21, open, 1);
+        const loud = (0.55 + 0.45 * Math.sin(now * 2.1) * Math.sin(now * 5.3 + 1)) * evil, beat = Math.floor(tick / 2), high = n => { const x = n / 14, env = Math.pow(Math.sin(PI * clamp(x)), 0.8); return (n & 1 ? 1 : -1) * (2 + 13 * loud * wave(n, beat) + 3 * loud) * env; };
+        for (let X = 11; X < 93; X++) { const u = (X - 11) / 82 * 14, n = Math.floor(u), y = mix(high(n), high(n + 1), u - n), z = mix(high(n), high(n + 1), Math.min(1, u - n + 14 / 82)), a = Math.round(Math.min(y, z)), b = Math.max(a + 1, Math.round(Math.max(y, z))), edge = clamp(Math.min(X - 10, 93 - X) / 8);
+          for (let Y = a - 2; Y < b + 2; Y++) act.put(X + P, 146 + Y + P, 0xb3122a, 0.35 * evil * edge); for (let Y = a; Y < b; Y++) act.put(X + P, 146 + Y + P, Math.abs(Y) < 4 ? 0xff6a5c : 0xf02a36, evil * edge); }
+      }
+      act.tex.needsUpdate = true;
+    };
+    // dark smoke and thin red cracks that crawl from the phone into the room
+    const gloom = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1800), new THREE.MeshBasicMaterial({ color: 0x0c0410, transparent: true, opacity: 0, depthTest: false, depthWrite: false })); gloom.renderOrder = 0; scene.add(gloom);
+    const FW = 190, FH = 250, fume = place(body, sprite(FW, FH, 0x12040a), -FW + 30, -20, 4), cracks = [];
+    [[26, 0.42, -0.1, 70], [62, 0.2, 0.15, 118], [104, -0.1, -0.12, 96], [139, 0.15, 0.2, 128], [183, -0.12, 0.1, 88], [208, 0.1, -0.2, 60]].forEach((k, n) => {
+      const walk = (x, y, slope, size, from, seed) => { let v = slope; for (let i = 0; i < size; i++) { if (i % 7 === 0) v = slope + (wave(seed, i) - 0.5) * 2.6; y += clamp(v, -1.3, 1.3); x--; const at = from + i; cracks.push([x, Math.round(y), at / 128, i / size]); if (Math.abs(v) > 0.9) cracks.push([x, Math.round(y - Math.sign(v)), at / 128, i / size]); if (from === 0 && (i === 22 || i === 50) && i < size - 20) walk(x, y, i === 22 ? 0.9 : -0.8, size * 0.28, at, seed + i + 3); } };
+      walk(FW - 29, k[0] + 18, k[1], k[3], 0, n * 17 + 5);
+    });
+    const smoulder = (tick, grow) => {
+      fume.wipe(); const now = tick / 12, puffs = []; for (let i = 0; i < 22; i++) { const life = ((now * 0.09 + i * 0.618) % 1 + 1) % 1, r = 15 + 17 * life; puffs.push([FW - 24 - life * 105 * grow, 24 + wave(i, 3) * 190 - life * 16 + 5 * Math.sin(now * 0.7 + i * 2), r, Math.sin(PI * Math.pow(life, 0.45)) * grow * 0.6]); }
+      fume.each((x, y) => { let d = 0; const sx = x + 7 * Math.sin(y * 0.13 + now * 0.5) + 3 * Math.sin(y * 0.37 - x * 0.1), sy = y + 6 * Math.sin(x * 0.11 - now * 0.4) + 2.5 * Math.sin(x * 0.31 + y * 0.12); for (const p of puffs) { const dx = (sx - p[0]) / (p[2] * 1.5), dy = (sy - p[1]) / (p[2] * 0.75), q = 1 - dx * dx - dy * dy; if (q > 0) d += q * p[3]; } const n = Math.min(4, Math.floor(d * 4.2 + 0.4)); if (n > 0) fume.put(x, y, 0x12040a, n * 0.15); });
+      const pulse = 0.82 + 0.18 * Math.sin(now * 2.2); cracks.forEach(k => { const a = clamp((grow * 1.15 - k[2]) * 9); if (a > 0) { fume.put(k[0], k[1] + 1, 0x1a0308, 0.6 * a); fume.put(k[0], k[1], k[3] < 0.35 ? 0xff4a44 : k[3] < 0.7 ? 0xd92532 : 0x9a1826, a * pulse); } });
+      fume.tex.needsUpdate = true;
     };
 
     // Accept: its own pictures, so that the film can take the lime disc over
@@ -355,10 +400,14 @@ const INSIDE = (() => {
     [[7, 8], [34, 8]].forEach(k => { pause.round(k[0], k[1] + 1, 19, 56, 5, 0x03121f, 0.35); pause.round(k[0] + 1, k[1] + 4, 19, 56, 5, 0x03121f, 0.4); });
     [[7, 8], [34, 8]].forEach(k => { pause.round(k[0], k[1], 19, 56, 5, 0x03121f); pause.round(k[0] + 2, k[1] + 2, 15, 52, 3.4, 0xb9cede); pause.round(k[0] + 2, k[1] + 2, 15, 50, 3.4, 0xffffff); });
 
-    const anchor = new THREE.Vector3(); let last = '';
-    return { scene, camera, anchor, radius: BR, button, pose(t, live, frozen, stop) {
+    const anchor = new THREE.Vector3(); let last = '', lastAct = '', lastFume = '';
+    return { scene, camera, anchor, radius: BR, button, sprite, place, body, pause: pause.mesh, pose(t, live, frozen, stop) {
       const call = stop ? 0 : ease(t, 2.5, 3.05), mood = stop ? 0 : ease(t, 2.9, 4.0), still = 1 - frozen, sec = call > 0 ? Math.max(0, Math.floor(live - 2.6)) : 0;
-      const state = [Math.round(call * 60) / 60, sec, Math.round(frozen * 30) / 30, Math.round(mood * 40) / 40], key = state.join(); if (key !== last) { paint(...state); last = key; }
+      const state = [Math.round(call * 60) / 60, sec, Math.round(frozen * 30) / 30, Math.round(mood * 40) / 40, stop ? 0 : Math.round(ease(t, 2.6, 3.45) * 30) / 30], key = state.join(); if (key !== last) { paint(...state); last = key; }
+      const evil = state[4], tick = Math.floor(live * 12 + 0.001), hint = stop ? 0 : Math.round(6 * ease(t, 1.3, 1.45) * (1 - ease(t, 1.62, 1.85))) / 6, grow = stop ? 0 : Math.round(ease(t, 2.9, 4.7) * 60) / 60;
+      act.mesh.visible = call > 0 || hint > 0; if (act.mesh.visible) { const k = [tick, state[0], evil, hint].join(); if (k !== lastAct) { perform(tick, state[0], evil, hint); lastAct = k; } }
+      gloom.material.opacity = 0.34 * mood; gloom.visible = mood > 0.002;
+      fume.mesh.visible = grow > 0; if (grow > 0) { const k = tick + '/' + grow; if (k !== lastFume) { smoulder(tick, grow); lastFume = k; } }
       const ringing = (1 - call) * still, beat = Math.pow(Math.max(0, Math.sin(live * 4.2)), 2) * ringing;
       body.position.x = LEFT - 240 + Math.round(1.2 * Math.sin(live * 53) * beat);
       rings.forEach((m, i) => { const k = ((live * 0.55 + i * 0.5) % 1 + 1) % 1; m.material.map = ringOf[Math.min(ringOf.length - 1, Math.floor(k * ringOf.length))]; m.material.opacity = 0.75 * Math.sin(PI * k) * ringing; m.visible = ringing > 0.002; });
@@ -369,15 +418,90 @@ const INSIDE = (() => {
     } };
   }
 
+  // ---------------------------------------------------------------- the Guardian jumps out of the call (second scene only); pixel coordinates of the phone's camera, time g runs 0 to 2.4 seconds
+  FONT.G = FONT.G || '.###.|#...#|#....|#.###|#...#|#...#|.####'.split('|'); FONT.s = FONT.s || '.....|.....|.####|#....|.###.|....#|####.'.split('|'); FONT.C = FONT.C || '.###.|#...#|#....|#....|#....|#...#|.###.'.split('|'); FONT.d = FONT.d || '....#|....#|.##.#|#..##|#...#|#...#|.####'.split('|');
+  function buildGuard(THREE, big) {
+    const COLOR = { white: '#ffffff', light: '#6EA1CF', blue: '#006EAD', dark: '#003A5D', lime: '#AFCA0B' }, UP = 2.222, STAND = [15, -26], DOOR = [139, -12], DOME = [-80, -62, 148, 168], ACCEPT = [162.5, -55.5];
+    const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-240, 240, 135, -135, 1, 9000); camera.position.z = 4500;
+    const hero = AGENT.make(THREE, { COLOR, OUTLINES, wx: x => x * 9 / 33.65, wy: y => -y * 9 / 33.65, K: 9 / 33.65, CY: 0 }), rig = new THREE.Group(); rig.add(hero.group); scene.add(rig); hero.group.position.set(0, 0, 0);
+    let glow = null, light = null; const arms = [];
+    hero.group.traverse(m => { if (!m.isMesh) return; const u = m.material.uniforms || {}; if (u.uG) glow = m; if (m.renderOrder === 9) light = m; if (m.renderOrder === 2 && m.shape) arms.push(m);
+      if (u.uLook) m.material.fragmentShader = m.material.fragmentShader.replace('fwidth(p)', 'vec2(.225)'); });           // the face keeps its proportions at every size
+    const plane = (order, uniforms, body) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(720, 540), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms,
+      vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'varying vec2 p; float rnd(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }\n' + body })); m.renderOrder = order; m.frustumCulled = false; big.scene.add(m); return m; };
+    const num = v => ({ value: v }), dome = new THREE.Vector4(0, 0, 0.01, 0.01);
+    // the shield: hexagons of thin lines, a bright edge, and the red waves that end at it
+    const shield = plane(0, { uDome: num(dome), uOpen: num(0), uLive: num(0), uG: num(0) }, `uniform vec4 uDome; uniform float uOpen, uLive, uG;
+      float far(vec2 q){ vec2 d = q - uDome.xy; if (d.y < -.62 * uDome.w) return 9.; if (d.y < 0.) d.y = 0.; return length(d / uDome.zw); }
+      void over(inout vec4 a, vec3 c, float k){ float n = k + a.a * (1. - k); a.rgb = (c * k + a.rgb * a.a * (1. - k)) / max(n, .001); a.a = n; }
+      void main(){ vec2 q = floor(p) + .5; vec4 o = vec4(0.); float d = far(q), w = 1. / uDome.z;
+        for (int i = 0; i < 3; i++) { float t = (uG - 1.32 - float(i) * .24) / .62; if (t <= 0. || t >= 1.) continue;                        // red waves from the phone
+          vec2 v = q - vec2(139., 4.); float R = 50. + 110. * t, r = length(v * vec2(1., .72)); 
+          if (d > 1.015 && v.x < 0. && abs(r - R) < 3.2 && abs(v.y) < -v.x * 1.5) over(o, mix(vec3(.42,.02,.06), vec3(.90,.14,.18), step(abs(r - R), 1.3)), .95 * smoothstep(1., .72, t)); }
+        if (uOpen > .01 && d < 1.) {
+          vec2 h = q - vec2(-80., -62.), z = vec2(22., 38.), a = mod(h, z) - z * .5, b = mod(h - z * .5, z) - z * .5, c = dot(a, a) < dot(b, b) ? a : b, id = h - c; vec2 e = abs(c);
+          float line = step(10., max(e.x, e.x * .5 + e.y * .866)), tw = .5 + .5 * sin(uLive * 1.1 + rnd(floor(id + .5)) * 6.283), near = smoothstep(.45, 1., d);
+          over(o, vec3(.43,.63,.81), (.03 + .13 * near * near) * uOpen);
+          over(o, vec3(.62,.84,1.), line * (.05 + .42 * near * near + .10 * tw * near) * uOpen);
+          float hit = 0.; for (int i = 0; i < 3; i++) { float t = uG - 1.50 - float(i) * .24; hit += step(0., t) * exp(-max(t, 0.) * 7.) * exp(-length(q - vec2(66., -8. + float(i) * 22.)) / 26.); }
+          over(o, vec3(.86,.96,1.), clamp(hit, 0., 1.) * (.35 + .5 * line));
+          if (d > 1. - 4.2 * w) over(o, vec3(.43,.63,.81), .55 * uOpen); if (d > 1. - 2.1 * w) over(o, vec3(.80,.93,1.), .95 * uOpen); }
+        if (o.a < .004) discard; gl_FragColor = o; }`);
+    // the phone's screen bursts open: light squares, first from the middle to the edge, then back
+    const door = plane(8.4, { uK: num(0), uLive: num(0) }, `uniform float uK; void main(){ vec2 q = floor(p) + .5 - vec2(139., 4.), b = abs(q) - vec2(46., 98.) + 11.; if (length(max(b, 0.)) + min(max(b.x, b.y), 0.) > 11.) discard;
+      vec2 c = floor(q / 4.); float n = rnd(c), d = length((c * 4. + 2.) / vec2(50., 104.)), k = uK * 1.75 - d * .75 - n * .3; if (k <= 0.) discard;
+      vec3 a = k > .62 ? (n > .80 - .5 * smoothstep(.25, 1., d) ? vec3(.80,.93,1.) : vec3(1.)) : k > .36 ? vec3(.80,.93,1.) : k > .16 ? vec3(.43,.63,.81) : vec3(0.,.43,.68); gl_FragColor = vec4(a, 1.); }`);
+    // flying pixels: light ones out of the screen, red ones from the waves that break at the shield
+    const COUNT = 150, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true }), COUNT), m4 = new THREE.Matrix4(), tone = new THREE.Color(), BLUES = ['#ffffff', '#cfe9ff', '#6EA1CF', '#006EAD'], REDS = ['#e5383b', '#a3222e', '#ff8a80'];
+    bits.renderOrder = 8.6; bits.frustumCulled = false; for (let i = 0; i < COUNT; i++) bits.setColorAt(i, tone.set(i < 90 ? BLUES[i % 4] : REDS[i % 3])); big.scene.add(bits);
+    // the dark screen at the end
+    const off = big.sprite(92, 196, 0x050b14); off.round(0, 0, 92, 196, 11, 0x050b14); off.round(0, 0, 92, 196, 11, 0x0a1a2a); off.round(1, 1, 90, 194, 10, 0x050b14);
+    off.each((x, y) => { const X = Math.abs(x + 0.5 - 46), Y = y - 48, half = Y < 24 ? 19 : 19 - (Y - 24) * 0.95, inner = Y < 23 ? 16 : 16 - (Y - 23) * 0.95; if (Y >= 0 && Y < 44 && X < half) off.put(x, y, Y >= 3 && X < inner ? 0x003a5d : 0x6ea1cf); });
+    for (let i = 0; i < 20; i++) for (let j = 0; j < 4; j++) off.put(37 + i, (i < 7 ? 64 + i : 76 - i) + j - 2, 0xafca0b);
+    off.middle('Guardian', 46, 106, 0xffffff, 1, 2); off.middle('answers', 46, 124, 0xffffff, 1, 2); off.tex.needsUpdate = true; big.place(big.body, off, 6, 6, 8.5);
+    const hero3 = new THREE.Vector3(), anchor = new THREE.Vector3(), sw = (g, a, b) => ease(g, a, b);
+    let on = false, shown = true;
+    const self = { scene, camera, dome, anchor, radius: 13.5, get active() { return on; }, show(v) { shown = v; if (light) light.visible = on && v; if (glow) glow.visible = on && v; }, pose(guard, live) {
+      const g = clamp(guard) * 2.4; on = guard > 0; scene.visible = on; [shield, door, bits, off.mesh].forEach(m => { m.visible = on; }); dome.set(0, 0, 0.01, 0.01); self.show(true); if (!on) { big.button.getWorldPosition(anchor); self.radius = 13.5; return; }
+      big.button.visible = false;
+      // the jump: climbs up in the screen, then a small arc to his place, one soft landing
+      const climb = sw(g, 0.28, 0.62), fly = sw(g, 0.5, 1.22), out = sw(g, 0.28, 1.16), land = Math.sin(PI * clamp((g - 1.14) / 0.3)), s = UP * mix(0.02, 1, out);
+      const x = mix(DOOR[0], STAND[0], fly), y = mix(mix(DOOR[1] - 34, DOOR[1], climb), STAND[1], fly) + 62 * Math.sin(PI * fly) * (1 - 0.25 * fly) - 2.5 * land;
+      rig.position.set(g > 1.5 ? STAND[0] : x, g > 1.5 ? STAND[1] : y, 0); rig.scale.set(s * (1 + 0.04 * land), s * (1 - 0.05 * land), s); rig.rotation.z = -0.22 * Math.sin(PI * fly) * (1 - fly * 0.4);
+      hero.update(1, 5 + live, 0, 1); rig.updateMatrixWorld(true);
+      // the arm that says stop
+      const stop = sw(g, 1.0, 1.36), a = 2.12 * stop, px = 16.2, py = -3.6; if (arms[1]) { arms[1].rotation.z = a; arms[1].position.set(px - (px * Math.cos(a) - py * Math.sin(a)) + 1.2 * stop, py - (px * Math.sin(a) + py * Math.cos(a)) + 1.4 * stop, 0); }
+      // the lime light: from the Accept button in a high arc to his ear
+      const q = sw(g, 0, 1.18), G = 125.1 / 114.7, ex = glow ? 24 + (glow.position.x - 24) / G : 11.3, ey = glow ? 3 + (glow.position.y - 3) / G : 11.6;
+      hero3.set(ex, ey, 0).applyMatrix4(hero.group.matrixWorld); const tx = mix(ACCEPT[0], hero3.x, q), ty = mix(ACCEPT[1], hero3.y, q) + 92 * Math.sin(PI * Math.pow(q, 0.8)), rr = mix(13.5, 2.75 * UP, q), k = rr / (2.75 * s);
+      hero3.set(tx, ty, 0); hero.group.worldToLocal(hero3); anchor.set(tx, ty, 0); self.radius = rr;
+      if (light) { light.scale.setScalar(k); light.position.set(hero3.x - ex * k, hero3.y - ey * k, q < 1 ? 60 / s : 0); } if (glow) { glow.scale.setScalar(k); glow.position.set(hero3.x, hero3.y, glow.position.z); }
+      // shield, waves, sparks, screen
+      const o = sw(g, 1.12, 1.72); dome.set(mix(STAND[0], DOME[0], o), mix(STAND[1], DOME[1], o), Math.max(0.01, DOME[2] * o), Math.max(0.01, DOME[3] * o)); shield.material.uniforms.uOpen.value = clamp(o * 3); shield.material.uniforms.uLive.value = live; shield.material.uniforms.uG.value = g;
+      door.material.uniforms.uK.value = sw(g, 0.1, 0.5) * (1 - sw(g, 0.85, 1.4)); door.visible = door.material.uniforms.uK.value > 0.002;
+      for (let i = 0; i < COUNT; i++) { const n = noise(i + 1), m = noise(i + 301), w = noise(i + 601); let X, Y, t, size;
+        if (i < 90) { t = (g - 0.22 - 0.4 * n) / (0.6 + 0.35 * m); const b = (m - 0.5) * 2 * PI, e = 1 - Math.pow(1 - clamp(t), 2); X = 139 + Math.cos(b) * (30 + 85 * w * e + 20 * e); Y = 4 + Math.sin(b) * (70 + 60 * w * e) + 16 * e - 34 * e * e; size = 2 + Math.floor(w * 3); }
+        else { const j = i % 3; t = (g - 1.5 - 0.24 * j - 0.06 * n) / (0.32 + 0.22 * m); const e = 1 - Math.pow(1 - clamp(t), 2), v = -30 + 110 * n, r = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, v - DOME[1]) / DOME[3], 2))); X = DOME[0] + DOME[2] * r + 2 + e * (6 + 22 * w); Y = v + e * (m - 0.4) * 34 - 12 * e * e; size = 2 + Math.floor(w * 2); }
+        size = t <= 0 || t >= 1 ? 0 : Math.ceil(size * (1 - t * t)); const h = size % 2 / 2; m4.makeScale(size, size, 1); m4.setPosition(Math.round(X) + h, Math.round(Y) + h, 0); bits.setMatrixAt(i, m4); }
+      bits.instanceMatrix.needsUpdate = true; off.mesh.material.opacity = sw(g, 1.98, 2.16); off.mesh.visible = off.mesh.material.opacity > 0.002;
+      camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); scene.updateMatrixWorld(true);
+    } };
+    return self;
+  }
+
   return {
     make(THREE, kit) {
       const one = (stop, length) => {
-        const room = buildRoom(THREE), big = buildPhone(THREE, kit);
-        const update = (t, live = t, frozen = 0) => {
+        const room = buildRoom(THREE), big = buildPhone(THREE, kit), guardian = stop ? buildGuard(THREE, big) : null;
+        const update = (t, live = t, frozen = 0, guard = 0) => {
           t = clamp(t, -2, length); const L = stop ? Math.min(live, 3.0) : live, fz = stop ? clamp(frozen) : 0; room.pose(t, L, stop); big.pose(t, L, fz, stop);
+          if (guardian) { big.button.visible = true; guardian.pose(clamp(guard), live); big.pause.material.opacity *= 1 - ease(guard * 2.4, 0, 0.3); big.pause.visible = big.pause.material.opacity > 0.002; }
           return { phase: fz > 0 ? 'frozen' : t < 1.2 ? 'ringing' : t < 2.6 || stop ? 'reaching' : 'call' };
         };
         update(-2, -2, 0);
+        if (guardian) return { scene: room.scene, camera: room.camera, front: big.scene, frontCamera: big.camera, length, update, guard: guardian, anchor: guardian.anchor, get anchorRadius() { return guardian.radius; },
+          button: { get visible() { return big.button.visible; }, set visible(v) { if (!guardian.active) big.button.visible = v; guardian.show(v); } } };
         return { scene: room.scene, camera: room.camera, front: big.scene, frontCamera: big.camera, length, update, anchor: big.anchor, anchorRadius: big.radius, button: big.button };
       };
       return { without: one(false, 5.0), with: one(true, 3.1) };
@@ -386,9 +510,9 @@ const INSIDE = (() => {
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const small = new THREE.WebGLRenderTarget(480, 270, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
       small.depthTexture = new THREE.DepthTexture(480, 270); small.depthTexture.type = THREE.UnsignedIntType;
-      const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { img: { value: small.texture }, dep: { value: small.depthTexture }, px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() }, grey: { value: 0 } },
+      const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { img: { value: small.texture }, dep: { value: small.depthTexture }, px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() }, grey: { value: 0 }, dome: { value: new THREE.Vector4(0, 0, 0.01, 0.01) }, back: { value: new THREE.Matrix4() } },
         vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-        fragmentShader: `varying vec2 u; uniform sampler2D img, dep; uniform vec2 px, nf; uniform float grey;
+        fragmentShader: `varying vec2 u; uniform sampler2D img, dep; uniform vec2 px, nf; uniform float grey; uniform vec4 dome; uniform mat4 back;      // dome: inside of the Guardian's shield the colours are back
           float z(vec2 p){ float d = texture2D(dep, p).x; return nf.x * nf.y / (nf.y - d * (nf.y - nf.x)); }
           void main(){
             vec2 p = (floor(u / px) + 0.5) * px; vec3 c = texture2D(img, p).rgb; float m = z(p);
@@ -397,16 +521,18 @@ const INSIDE = (() => {
             float line = smoothstep(0.035, 0.09, e) * smoothstep(0.03, 0.07, bend);
             float lum = max(dot(c, vec3(0.3, 0.59, 0.11)), 0.004), n = lum * 18.0, q = (floor(n) + smoothstep(0.3, 0.7, fract(n))) / 18.0;
             c *= mix(1.0, q / lum, 0.7); c = mix(c, c * vec3(0.4, 0.42, 0.52), line * 0.85);
-            float k = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, pow(k, 0.92) * vec3(0.7, 0.86, 1.0), grey * 0.94);
+            vec2 s = (back * vec4(p * 2.0 - 1.0, 0.0, 1.0)).xy - dome.xy; float safe = s.y < -0.62 * dome.w ? 9.0 : length(vec2(s.x, max(s.y, 0.0)) / dome.zw);
+            float k = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, pow(k, 0.92) * vec3(0.7, 0.86, 1.0), grey * 0.94 * step(1.0, safe));
             gl_FragColor = vec4(c, 1.0); }` });
       const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), page = new THREE.Scene(), flat = new THREE.Camera(); quad.frustumCulled = false; page.add(quad);
       // the finished small picture: room with outlines, then the phone on the same pixels, then everything in large
       const whole = new THREE.WebGLRenderTarget(480, 270, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: false });
       const copy = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { img: { value: whole.texture } }, vertexShader: mat.vertexShader, fragmentShader: 'varying vec2 u; uniform sampler2D img; void main(){ gl_FragColor = vec4(texture2D(img, u).rgb, 1.0); }' });
-      return { draw(target, scene, camera, w, h, grey = 0, front = null, frontCamera = null) {
+      return { draw(target, scene, camera, w, h, grey = 0, front = null, frontCamera = null, guard = null) {
         const H = 270, W = Math.max(1, Math.round(H * w / h)); if (small.width !== W || small.height !== H) { small.setSize(W, H); whole.setSize(W, H); }
         const auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(small); renderer.clear(true, true, true); renderer.render(scene, camera);
         mat.uniforms.px.value.set(1 / W, 1 / H); mat.uniforms.nf.value.set(camera.near, camera.far); mat.uniforms.grey.value = grey;
+        if (guard) { mat.uniforms.dome.value.copy(guard.dome); mat.uniforms.back.value.copy(frontCamera.projectionMatrixInverse); } else mat.uniforms.dome.value.set(0, 0, 0.01, 0.01);
         quad.material = mat; renderer.setRenderTarget(whole); renderer.render(page, flat); if (front) renderer.render(front, frontCamera);
         quad.material = copy; renderer.setRenderTarget(target || null); renderer.render(page, flat); renderer.autoClear = auto;
       } };

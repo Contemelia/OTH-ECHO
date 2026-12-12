@@ -106,7 +106,7 @@ const ORB = {
       precision highp float; precision highp int;
       uniform sampler2D flow, ridge0, ridge1, ridge2, ridge3;
       uniform vec2 aspect, small; uniform vec3 orb, base, colA, colB, colC;
-      uniform vec4 slide, lift;                    // the four layers in whole small pixels, far to near
+      uniform vec4 summits, slide, lift;                    // the four layers in whole small pixels, far to near
       uniform float time, glow, light, beat, grey, starSlide, glowSlide;
 
       const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -134,7 +134,7 @@ const ORB = {
         float up = (y - edge) / (tall * (0.6 + 0.7 * soft(x * 0.045 + time * 0.12, seed)));
         float rays = 0.45 + 0.55 * soft(x * 0.16 - time * 0.22, seed + 9.0);
         float along = smoothstep(0.25, 0.75, soft(x * 0.008 + time * 0.03, seed + 5.0));
-        return smoothstep(-0.10, 0.06, up) * exp(-2.6 * max(up, 0.0)) * rays * along;
+        return 1.25 * smoothstep(-0.60, 0.42, up) * exp(-2.4 * max(up, 0.0)) * rays * along * smoothstep(96.0, 150.0, y);
       }
 
       void layer(inout vec3 night, inout vec3 day, sampler2D map, vec2 px, float move, float down, float near, float shine, float b) {
@@ -162,13 +162,25 @@ const ORB = {
         vec3 d = stone * (0.975 + 0.025 * m.b) + 0.035 * steps(sun, 3.0, b);
         d = mix(d, vec3(0.990, 0.997, 1.0) - vec3(0.130, 0.080, 0.035) * (1.0 - step(0.5, face)), m.g);
         d = mix(d, vec3(0.918, 0.957, 0.992), haze * mix(0.60, 0.25, near));
+        float first = 4.0 * light * (1.0 - light);                                            // first light: gold on the sunny side, rose in the shade
+        d = mix(d, mix(vec3(0.95, 0.72, 0.76), vec3(1.0, 0.83, 0.60), step(0.5, face)), first * 0.75 * steps(smoothstep(8.0, 50.0, y), 6.0, b));
         if (m.a > 0.9) d = mix(d, stone * 0.94, 0.7);
         if (m.a > 0.6 && m.a < 0.72) {                                                        // a lit window
           vec3 c = chance(floor(at / 3.0) + 71.0);
-          n = vec3(1.0, 0.74, 0.36) * (0.62 + 0.16 * sin(time * (0.4 + c.x) + c.y * 6.28));
+          n = (c.z < 0.68 ? vec3(1.0, 0.74, 0.36) : vec3(0.43, 0.72, 1.0)) * (0.62 + 0.16 * sin(time * (0.4 + c.x) + c.y * 6.28));
           d = stone * 0.86;
         }
         night = n; day = d;
+      }
+
+      // a slow bank of mist lying in front of a range
+      void mist(inout vec3 night, inout vec3 day, vec2 px, float move, float foot, float seed, float b) {
+        float x = px.x + move + time * 2.2;
+        float top = foot + 7.0 * soft(x * 0.021, seed) + 3.0 * soft(x * 0.07 - time * 0.05, seed + 3.0);
+        float bank = smoothstep(0.30, 0.75, soft(x * 0.012, seed + 6.0)) * smoothstep(top + 5.0, top - 4.0, px.y) * smoothstep(foot - 20.0, foot - 4.0, px.y);
+        bank = steps(clamp(bank, 0.0, 1.0), 7.0, b);
+        night = mix(night, run(0.34), bank * 0.42);
+        day = mix(day, vec3(0.945, 0.972, 0.996), bank * 0.65);
       }
 
       void main() {
@@ -221,6 +233,23 @@ const ORB = {
         if (c2.x > 0.72) star = 0.0;
         dark = mix(dark, vec3(0.80, 0.91, 1.0), star * clear * (1.0 - 0.5 * north));
 
+        // a thin scanning ring turns around the orb: long arcs, fine ticks, one bright sweep
+        float unit = orb.z * 135.0, way = atan(p.y, p.x) / 6.28318;
+        float arcs = step(abs(far - 1.17) * unit, 0.55) * step(0.22, fract(way * 3.0 - time * 0.012));
+        float ticks = step(abs(far - 1.17 - 3.5 / unit) * unit, 1.6) * step(abs(fract(way * 72.0 + time * 0.10) - 0.5) * 6.28318 * 1.17 * unit / 72.0, 0.55);
+        float sweep = pow(fract(way - time * 0.045), 6.0);
+        dark = mix(dark, colB, (arcs * (0.20 + 0.50 * sweep) + ticks * (0.12 + 0.45 * sweep)) * min(glow, 1.0));
+
+        // a shooting star now and then, high in the sky
+        float turnNo = floor(time / 7.0), since = (time - turnNo * 7.0 - 2.0) / 1.1;
+        if (since > 0.0 && since < 1.0) {
+          vec3 h = chance(vec2(turnNo, 333.0));
+          vec2 head = floor(vec2(small.x * (0.12 + 0.70 * h.x) + 95.0 * since, 258.0 - 22.0 * h.y - 38.0 * since));
+          float behind = head.x - px.x;
+          if (behind >= 0.0 && behind < 30.0 && abs(px.y - floor(head.y + behind * 0.4)) < 0.5)
+            dark = mix(dark, vec3(0.85, 0.94, 1.0), (1.0 - behind / 30.0) * sin(since * 3.14159) * clear * 0.9);
+        }
+
         // the morning: pale blue sky, white sun glow, warm breath over the horizon while it rises
         float sunny = exp(-0.75 * far * far) + 0.35 * bell((d - 0.97) / 0.10) * (0.4 + 0.6 * side);
         vec3 paper = mix(mix(vec3(0.918, 0.957, 0.992), vec3(0.800, 0.898, 0.980), steps(smoothstep(0.25, 1.1, uv.y), 9.0, b)), vec3(1.0), steps(clamp(sunny, 0.0, 1.0), 10.0, b));
@@ -229,10 +258,41 @@ const ORB = {
 
         // mountains
         vec3 night = dark, day = paper;
+        vec4 last = texture2D(ridge1, (vec2(px.x + slide.x * 0.5 + 377.0, max(px.y + lift.x - 25.0, 0.0)) + 0.5) / vec2(1024.0, 96.0));
+        if (last.a > 0.1 && px.y + lift.x < 120.0) {                                          // the farthest range, only a pale shape in the haze
+          night = mix(dark, run(0.30), last.g > 0.5 ? 0.58 : last.r > 0.5 ? 0.44 : 0.34);
+          day = mix(paper, vec3(0.80, 0.885, 0.955), last.g > 0.5 ? 0.18 : 0.50);
+        }
         layer(night, day, ridge0, px, slide.x, lift.x, 0.0, 1.0, b);
+        mist(night, day, px, slide.x, 34.0 - lift.x, 21.0, b);
         layer(night, day, ridge1, px, slide.y, lift.y, 0.38, 1.0, b);
+        // the cable car: a thin rope from the valley to the ridge, a cabin with a small light
+        vec2 rope = vec2(mod(px.x + slide.y, 1024.0), px.y + lift.y);
+        vec2 summit = rope.x < 512.0 ? summits.xy : summits.zw; rope.x -= summit.x - 120.0;
+        if (rope.x >= 0.0 && rope.x <= 120.0) {
+          float sag = rope.x / 120.0, ropeY = floor(16.0 + (summit.y - 14.0) * sag - 10.0 * sag * (1.0 - sag));
+          if (abs(rope.y - ropeY) < 0.5) { night = mix(night, colB, 0.30); day = mix(day, vec3(0.43, 0.63, 0.81), 0.45); }
+          float ride = 0.5 - 0.5 * cos(time * 0.11 + 0.6), cx = floor(6.0 + 108.0 * ride), cs = cx / 120.0;
+          vec2 cabin = vec2(rope.x - cx, rope.y - floor(16.0 + (summit.y - 14.0) * cs - 10.0 * cs * (1.0 - cs)));
+          if (abs(cabin.x) < 2.5 && cabin.y < -1.5 && cabin.y > -5.5) {
+            bool pane = abs(cabin.x) < 1.5 && cabin.y > -4.5 && cabin.y < -2.5;
+            night = pane ? vec3(1.0, 0.86, 0.58) : colB * 0.75; day = pane ? vec3(0.92, 0.97, 1.0) : vec3(0.0, 0.43, 0.68);
+          } else if (abs(cabin.x) < 0.5 && cabin.y < 0.5 && cabin.y > -2.5) { night = colB * 0.75; day = vec3(0.0, 0.43, 0.68); }
+        }
+        mist(night, day, px, slide.y, 25.0 - lift.y, 47.0, b);
         layer(night, day, ridge2, px, slide.z, lift.z, 0.72, 1.0, b);
         layer(night, day, ridge3, px, slide.w, lift.w, 1.0, 1.0, b);
+
+        // the river Inn along the lower edge, with the orb's light on the water
+        float shore = 6.0 + floor(2.0 * sin((px.x + slide.w) * 0.0184) + 0.5);
+        if (px.y < shore) {
+          float at = px.x + slide.w, wave = soft(at * 0.09 + time * 0.5 * (mod(px.y, 2.0) * 2.0 - 1.0), px.y + 60.0);
+          float gleam = exp(-abs((uv.x * 2.0 - 1.0) * aspect.x - orb.x) / (orb.z * 0.75));
+          float line = steps(smoothstep(0.45, 0.85, wave), 4.0, b);
+          night = run(0.10) + (colB * 0.62) * line * (0.12 + 0.88 * gleam) * min(glow, 1.1);
+          day = mix(vec3(0.74, 0.87, 0.96), vec3(1.0), line * (0.35 + 0.5 * gleam));
+          if (px.y > shore - 1.5) { night = mix(night, colB, 0.22); day = vec3(0.66, 0.81, 0.92); }
+        }
 
         // slow snow: near flakes are bigger steps, all of them single small pixels
         for (int i = 0; i < 3; i++) {
@@ -292,7 +352,7 @@ const ORB = {
         // the crest runs down from the top in a zigzag and parts the two faces
         const crest = []; let c = 0, go = any() < 0.5 ? -1 : 1, stay = 0;
         for (let d = 0; d <= peak.h; d++) { if (stay-- <= 0) { stay = 3 + Math.floor(any() * 7); go = -go * (0.4 + any() * 0.7) / Math.max(0.4, Math.abs(go)); } c += go; crest.push(c); }
-        const spurs = [0, 1, 2, 3].map(() => ({ at: (any() - 0.5) * 1.5, from: 5 + any() * 14, wave: any() * 6 }));
+        const spurs = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ at: (any() - 0.5) * 1.9, from: 4 + i * 4 + any() * 8, wave: any() * 6, fine: i > 3 ? 0.55 : 1 }));
         const cap = peak.h * snow * (0.8 + 0.4 * any()), teeth = any() * 9;
         for (let dx = -reach; dx <= reach; dx++) {
           const h = top[dx]; if (h === undefined || h < 0) continue;
@@ -301,7 +361,7 @@ const ORB = {
             let right = dx > crest[d] ? 1 : 0, shade = 0.55;
             for (const s of spurs) {                                       // smaller ribs on both faces
               const rib = dx - s.at * d - 1.6 * Math.sin(d * 0.5 + s.wave);
-              if (d > s.from && Math.abs(rib) < 2 + d * 0.07) { right = rib > 0 ? 1 : 0; shade = 0.95; }
+              if (d > s.from && Math.abs(rib) < (2 + d * 0.07) * s.fine) { right = rib > 0 ? 1 : 0; shade = 0.95; }
             }
             if (((dx * 3 + d * 2 * (right ? 1 : -1)) % 13 + 13) % 13 < 2) shade *= 0.45;
             const tooth = 5 * Math.abs(((dx + teeth) / 5 % 2 + 2) % 2 - 1) + 4 * Math.sin(dx * 0.55 + teeth);
@@ -313,7 +373,7 @@ const ORB = {
     });
     // the valley: low hills with fir trees and a few houses with lit windows
     const valley = strip((put) => {
-      const any = dice(77), hill = (x) => Math.round(8 + 4 * Math.sin(x * Math.PI * 2 * 3 / WIDE + 1) + 3 * Math.sin(x * Math.PI * 2 * 8 / WIDE));
+      const any = dice(77), hill = (x) => Math.round(12 + 4 * Math.sin(x * Math.PI * 2 * 3 / WIDE + 1) + 3 * Math.sin(x * Math.PI * 2 * 8 / WIDE));
       for (let x = 0; x < WIDE; x++) for (let y = 0, h = hill(x); y <= h; y++) put(x, y, 0, y === h ? 90 : 0, 120, 128);
       for (let x = 0; x < WIDE;) {
         const town = ((x + 60) % 256) < 88, h = hill(x);
@@ -332,8 +392,31 @@ const ORB = {
           x += 2 + Math.floor(any() * any() * 16);
         }
       }
+      for (const at of [232, 744]) {
+        // the cathedral: two towers with onion domes, a nave between them
+        const g = hill(at);
+        for (let x = -3; x <= 3; x++) for (let y = -2; y < 13; y++) put(at + x, g + y, 0, 0, 150, y === 12 ? 255 : 128);
+        for (const side of [-6, 6]) ['1','1','3','5','5','3','3','5','5','5','5','5','5','5','5','5','5','5','5','5','5','5','5','5','5'].forEach((w, i) => {
+          const r = (w - 1) / 2; for (let x = -r; x <= r; x++) put(at + side + x, g + 23 - i, x > 0 ? 255 : 0, 0, 170, x === r || x === -r || i < 2 ? 255 : 128);
+        });
+        for (const side of [-6, 6]) put(at + side, g + 8, 0, 0, 0, 168), put(at + side, g + 7, 0, 0, 0, 168);
+        put(at, g + 5, 0, 0, 0, 168); put(at, g + 4, 0, 0, 0, 168);
+        // the ski jump: slim tower, wide glass head, the track falling to the left
+        const j = at + 74, f = hill(j);
+        for (let y = -2; y < 27; y++) for (let x = 0; x < 3; x++) put(j + x, f + y, x > 1 ? 255 : 0, 0, 170, x !== 1 ? 255 : 128);
+        for (let y = 24; y < 30; y++) for (let x = -3; x < 6; x++) put(j + x, f + y, 0, 0, 170, y === 29 || x === -3 || x === 5 ? 255 : 128);
+        for (let x = -2; x < 5; x++) if (x % 2 === 0) put(j + x, f + 27, 0, 0, 0, 168);
+        for (let i = 0; i < 34; i++) { const y = Math.round(f + 3 + 21 * Math.pow(1 - i / 34, 1.7)); put(j - 3 - i, y, 0, 0, 170, 255); put(j - 3 - i, y - 1, 0, 0, 170, 128); if (i % 9 === 8) for (let k = f - 2; k < y - 1; k++) put(j - 3 - i, k, 0, 0, 170, 128); }
+      }
     });
     const ridges = [range(11, 24, 42, 77, 1.15, 0.50), range(29, 21, 26, 54, 0.95, 0.36), range(53, 17, 14, 32, 0.62, 0.22), valley];
+
+    // the highest summit in each half of the second range, for the cable car
+    const summits = [[130, 505], [645, 1015]].flatMap(([from, to]) => {
+      const data = ridges[1].image.data; let best = [from, 0];
+      for (let x = from; x < to; x++) for (let y = TALL - 1; y > best[1]; y--) if (data[(x + y * WIDE) * 4 + 3] > 100) { best = [x, y]; break; }
+      return best;
+    });
 
     // --------------------------------------------------------------- setup
     const half = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
@@ -345,7 +428,7 @@ const ORB = {
     const uniforms = {
       picture: { value: small.texture }, small: { value: new THREE.Vector2() }, slide: { value: new THREE.Vector4() }, lift: { value: new THREE.Vector4() },
       ridge0: { value: ridges[0] }, ridge1: { value: ridges[1] }, ridge2: { value: ridges[2] }, ridge3: { value: ridges[3] },
-      starSlide: { value: 0 }, glowSlide: { value: 0 },
+      summits: { value: new THREE.Vector4(...summits) }, starSlide: { value: 0 }, glowSlide: { value: 0 },
       flow: { value: flow.texture }, aspect: { value: new THREE.Vector2() }, orb: { value: new THREE.Vector3() },
       base: { value: new THREE.Vector3() }, colA: { value: new THREE.Vector3() },
       colB: { value: new THREE.Vector3() }, colC: { value: new THREE.Vector3() },

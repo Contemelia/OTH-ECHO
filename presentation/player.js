@@ -4,14 +4,14 @@
   const ask = new URLSearchParams(location.search), canvas = document.getElementById('stage'), hint = document.getElementById('hint'), veil = document.getElementById('veil');
   await Promise.allSettled([...document.fonts].map(f => f.load()));
   const kit = { font: 'Titillium Web', colors: { light: COLOR.light, blue: COLOR.blue, dark: COLOR.dark, lime: COLOR.lime } };
-  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), pixels: (T, r) => INSIDE.pixels(T, r), news: T => NEWS.make(T, kit), agent: (T, k) => AGENT.make(T, k), cells: OTH_ECHO, outlines: OUTLINES });
+  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), pixels: (T, r) => INSIDE.pixels(T, r), news: T => NEWS.make(T, kit), agent: (T, k) => AGENT.make(T, k), mind: (T, k) => MIND.make(T, k), cells: OTH_ECHO, outlines: OUTLINES });
 
   // ---------- film: every picture is sent to the small local server ----------
   if (ask.has('render')) {
     const fps = +(ask.get('fps') || 30), w = +(ask.get('w') || 1920), only = ask.get('at'), log = m => fetch('/log', { method: 'POST', body: String(m) });
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
     story.size(w, w * 9 / 16);
-    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 2.0, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 3.5 };
+    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
     const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
     for (const stop of STOPS) {

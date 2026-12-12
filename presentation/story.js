@@ -12,10 +12,10 @@ const BEATS = [
   ['out1', 1.7], ['back', 2.4, 'Back at START'],
   ['past1', 2.4, 'Past: October 2026'], ['past2', 1.9, 'Past: November 2025'], ['past3', 1.9, 'Past: 2025 in numbers'], ['home', 2.4, 'Today again'],
   ['fork', 2.8], ['tri2', 1.25, '2036, second triangle'],
-  ['in2', 2.0], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'],
+  ['in2', 2.0], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'], ['guard', 2.4, 'Inside: Guardian steps in'],
   ['out2', 1.9, 'Both triangles, the first one grey'],
-  ['reel', 1.0], ['land', 2.1], ['dee', 1.5], ['name', 1.9, 'World Direct logo'],
-  ['agent', 3.0, 'The agent'],
+  ['reel', 1.2], ['land', 2.1], ['dee', 1.5], ['name', 1.9, 'World Direct logo'],
+  ['agent', 3.0, 'The agent'], ['open', 1.1], ['mind', 4.4, 'How Guardian works'],
 ];
 const START_OF = {}, END_OF = {}, STOPS = [];
 let total = 0;
@@ -39,7 +39,7 @@ const YEAR = 8.5, FUTURE = 10 * YEAR, TIP = FUTURE + 7, HALF = 28.755, ANGLE = r
 const COLOR = { white: '#ffffff', light: '#6EA1CF', blue: '#006EAD', dark: '#003A5D', lime: '#AFCA0B', grey: '#8794a0', greyFill: '#46555f', greyEdge: '#6f7f8b', greyLine: '#5d6f7d', hole: '#062a42', black: '#000000' };
 const PAST = [-62, -118, -174], MINOR = YEAR / 4;                            // the three news reports on the way into the past; small marks
 const CURVED = true, SPLIT = 0;                                            // the line to 2036 divides at START: true = two soft curves, false = two straight lines; SPLIT = how far they run together first
-const BRACKET = { H: 4, W: 3.5, f: 0.7, px: 1 }, ARROW = { H: 36.126 * S, W: 16.79 * S, f: 0.697, px: 0 }, TRIANGLE = { H: 67.3 * K, W: 38.5 * K, f: 0, px: 0 };
+const BRACKET = { H: 4, W: 3.5, f: 0.7, px: 1 }, HEAD = { H: 4.6, W: 2.9, f: 0.72, px: 0 }, LINE = 0.5, ARROW = { H: 36.126 * S, W: 16.79 * S, f: 0.697, px: 0 }, TRIANGLE = { H: 67.3 * K, W: 38.5 * K, f: 0, px: 0 };
 
 // ---------- look of solid things: the front keeps its exact colour, the sides are darker ----------
 const NONE = 1e6;
@@ -171,19 +171,18 @@ class Shine {
       vertexShader: 'attribute vec2 along; varying vec2 vA; void main() { vA = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 uColor; uniform float uFrom, uTo, uPower, uTime, uHead, uTail, uPx; varying vec2 vA;
         void main() {
-          vec2 off = mod(gl_FragCoord.xy, uPx) - 0.5 * uPx, A = vA - dFdx(vA) * off.x - dFdy(vA) * off.y; float a = abs(A.x), d = A.y;
-          if (d > uTo || d < uFrom || a > 1.0) discard;
-          float f = fract((d - uTime * ${PULSE.speed.toFixed(1)}) / ${PULSE.gap.toFixed(1)}), pulse = pow(f, 6.0) * smoothstep(1.0, 0.97, f);
-          float head = uHead * exp((d - uTo) / 6.0) + uTail * exp((uFrom - d) / 6.0);
-          float v = exp(-a * a * 11.0) * (0.34 + 0.75 * pulse + 0.9 * head) + exp(-a * a * 60.0) * (0.25 + 0.8 * pulse + 0.8 * head);
-          vec2 cell = floor(gl_FragCoord.xy / uPx); float dither = fract(dot(mod(cell, 4.0), vec2(0.25, 0.5625)) + 0.5 * mod(floor(cell.x * 0.5) + cell.y, 2.0)) - 0.5;
-          v = floor(v * smoothstep(1.0, 0.7, a) * 14.0 + 0.5 + dither * 0.8) / 14.0;
+          float a = abs(vA.x), d = vA.y; float past = max(max(d - uTo, uFrom - d), 0.0); if (past > 3.0 || a > 1.0) discard;
+          float f = fract((d - uTime * ${PULSE.speed.toFixed(1)}) / ${PULSE.gap.toFixed(1)}), pulse = pow(f, 7.0) * smoothstep(1.0, 0.97, f);
+          float head = uHead * exp(-abs(d - uTo) / 6.0) + uTail * exp(-abs(uFrom - d) / 6.0), ends = smoothstep(0.0, 5.0, d - uFrom) * smoothstep(0.0, 5.0, uTo - d);
+          float v = exp(-a * a * 16.0) * (0.30 + 0.6 * pulse + 0.8 * head) + exp(-a * a * 190.0) * (0.75 + 0.9 * pulse + 0.9 * head);
+          float e = 0.8 * fwidth(vA.x), rail = smoothstep(0.011 + e, 0.011 - e, abs(a - 0.47)), dash = step(0.42, fract(d / 3.4 + uTime * 0.22 * sign(vA.x))) * (0.22 + 0.6 * pulse);
+          v = v * smoothstep(1.0, 0.7, a) * exp(-past * past * 0.9) + rail * dash * ends;
           gl_FragColor = vec4(uColor * v * uPower, 1.0); }`,
     })); this.mesh.frustumCulled = false; this.mesh.name = name; this.mesh.renderOrder = -1;
   }
   follow(on, from, to, wide, z = -1) {                                      // on(d) = place and direction at d
     for (let i = 0; i <= this.N; i++) {
-      const d = lerp(from, to, i / this.N), q = on(d), nx = -Math.sin(q.a) * wide, ny = Math.cos(q.a) * wide, o = i * 6, b = i * 4;
+      const d = lerp(from - 3, to + 3, i / this.N), q = on(d), nx = -Math.sin(q.a) * wide, ny = Math.cos(q.a) * wide, o = i * 6, b = i * 4;
       this.p[o] = q.x + nx; this.p[o + 1] = q.y + ny; this.p[o + 2] = z; this.p[o + 3] = q.x - nx; this.p[o + 4] = q.y - ny; this.p[o + 5] = z; this.a[b] = 1; this.a[b + 1] = d; this.a[b + 2] = -1; this.a[b + 3] = d;
     }
     this.mesh.geometry.attributes.position.needsUpdate = this.mesh.geometry.attributes.along.needsUpdate = true;
@@ -254,23 +253,39 @@ function makeStory(canvas, parts) {
   // the timeline: a white line, small marks, a round point for every year and the years below
   const marks = (n, name) => { const m = add(new THREE.InstancedMesh(box, solid('#fff'), n)); m.frustumCulled = false; m.name = name; return m; };
   const marksA = marks(40, 'marks 1'), marksB = marks(40, 'marks 2'), marksP = marks(94, 'marks past');
-  const round = new THREE.CircleGeometry(1, 48), point = (_, i, all, front = 0) => { const a = add(new THREE.Mesh(round, solid('#fff'))), b = add(new THREE.Mesh(round, solid('#fff'))); a.renderOrder = 1; b.renderOrder = 2; return { set(x, y, r, edge, fill, alpha = 1) { a.position.set(x, y, 0.62 + front); b.position.set(x, y, 0.66 + front); a.scale.setScalar(Math.max(r, 1e-3)); b.scale.setScalar(Math.max(r * 0.58, 1e-3)); paint(a, edge, r > 0.02 ? alpha : 0); paint(b, fill, r > 0.02 ? alpha : 0); } }; };
-  const yearsA = [...Array(10)].map(point), yearsB = [...Array(10)].map(() => point(0, 0, 0, 0.12)), yearsP = PAST.map(point), yearsS = [1, 2].map(point);
+  const point = (_, i, all, front = 0) => {
+    const m = add(new THREE.Mesh(spotPlane, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uEdge: { value: new THREE.Color() }, uFill: { value: new THREE.Color() }, uAlpha: { value: 0 }, uTime: { value: 0 }, uArc: { value: 1 } },
+      vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uEdge, uFill; uniform float uAlpha, uTime, uArc; varying vec2 vP;
+        float band(float d, float at, float half_, float e) { return smoothstep(half_ + e, half_ - e, abs(d - at)); }
+        void main() { float d = length(vP), e = 0.7 * fwidth(d), w = atan(vP.y, vP.x);
+          float disc = smoothstep(1.0 + e, 1.0 - e, d), ring = band(d, 0.9, 0.1, e), core = smoothstep(0.46 + e, 0.46 - e, d);
+          float turn = fract(w / 2.0943951 + uTime * 0.16), arc = band(d, 1.42, 0.05, e) * smoothstep(0.0, 0.03, turn) * smoothstep(0.62, 0.59, turn) * uArc;
+          float halo = 0.5 * exp(-3.2 * max(d - 1.0, 0.0)) * uArc * smoothstep(2.6, 1.6, d) * step(1.0, d);
+          vec3 c = mix(vec3(0.016, 0.102, 0.168), uFill, core); c = mix(c, uEdge, ring); float a = disc;
+          c = mix(c, mix(vec3(0.25, 0.72, 1.0), uEdge, 0.35), step(1.0, d)); a = max(a, max(arc * 0.9, halo * (1.0 - disc)));
+          gl_FragColor = vec4(c, a * uAlpha); if (gl_FragColor.a < 0.004) discard; }`,
+    }))); m.frustumCulled = false; m.renderOrder = 1; const v = m.material.uniforms, white = new THREE.Color('#fff');
+    return { set(x, y, r, edge, fill, alpha = 1, arcs = 1) { m.position.set(x, y, 0.62 + front); m.scale.setScalar(Math.max(r, 1e-3)); v.uEdge.value.copy(edge.isColor ? edge : tmp.set(edge)); v.uFill.value.copy(fill.isColor ? fill : tmp.set(fill)); v.uTime.value = beatTime + (i || 0) * 0.37; v.uArc.value = arcs; v.uAlpha.value = alpha; m.visible = r > 0.02 && alpha > 0.003; } };
+  };
+  const yearsA = [...Array(10)].map(point), yearsB = [...Array(10)].map((_, i) => point(0, i, 0, 0.12)), yearsP = PAST.map(point), yearsS = [1, 2].map(point);
   const shineP = new Shine('shine past'), shineA = new Shine('shine 1'), shineB = new Shine('shine 2'); scene.add(shineP.mesh, shineA.mesh, shineB.mesh); const straight = d => ({ x: d, y: 0, a: 0 });
   const pixel = () => Math.max(1, Math.round(height / 270));                  // one small pixel of the living room in screen pixels
   // a wave goes out from every point that the line reaches, and from today while START stands there
-  const wave = () => { const m = add(spot()); m.renderOrder = -1; return (x, y, age, size = 6.5, power = 0.75, color = '#7fd0ff') => { const k = clamp(age), v = m.material.uniforms; m.position.set(x, y, -0.6); m.scale.setScalar(1.4 + size * (1 - (1 - k) ** 2.4)); v.uPx.value = pixel(); v.uRing.value = 0.03; v.uColor.value.set(color); v.uAlpha.value = power * (1 - k) ** 1.3; m.visible = age > 0 && age < 1 && v.uAlpha.value > 0.004; }; };
+  const wave = () => { const m = add(spot()); m.renderOrder = -1; return (x, y, age, size = 6.5, power = 0.75, color = '#7fd0ff') => { const k = clamp(age), v = m.material.uniforms; m.position.set(x, y, -0.6); m.scale.setScalar(1.4 + size * (1 - (1 - k) ** 2.4)); v.uPx.value = 1; v.uRing.value = 0.02; v.uColor.value.set(color); v.uAlpha.value = power * (1 - k) ** 1.3; m.visible = age > 0 && age < 1 && v.uAlpha.value > 0.004; }; };
   const wavesA = [...Array(10)].map(wave), wavesB = [...Array(10)].map(wave), wavesP = PAST.map(wave), waveNow = wave(), waveNow2 = wave();
   const when = (f, goal) => { let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; f(m) < goal ? a = m : b = m; } return (a + b) / 2; }, span = name => END_OF[name] - START_OF[name];
   const bornA = [...Array(10)].map((_, i) => START_OF.run + span('run') * when(k => FUTURE * ease(k), (i + 1) * YEAR - 1.5)), bornB = [...Array(10)].map((_, i) => START_OF.fork + span('fork') * when(k => lerp(6.2, TIP, ease(part(k, 0.08, 0.98))), (i + 1) * YEAR + 0.5));
   const bornP = PAST.map((x, i) => START_OF['past' + (i + 1)] + span('past' + (i + 1)) * when(k => lerp(i ? -PAST[i - 1] + 23 : HALF, -x + 23, ease(k)), -x + 1));
   // sparks: small squares that fall off the growing end of the line
-  const sparkMesh = marks(150, 'sparks'), sparks = [...Array(150)].map((_, i) => { const r = random(100 + i), leg = i < 60 ? 'run' : i < 110 ? 'fork' : 'past' + (1 + i % 3); return { leg, k: 0.1 + 0.62 * r(), life: 0.45 + 0.5 * r(), back: 3 + 9 * r(), side: (r() - 0.5) * 2, size: 0.45 + 0.6 * r() }; });
+  const sparkMesh = marks(150, 'sparks'), sparks = [...Array(150)].map((_, i) => { const r = random(100 + i), leg = i < 60 ? 'run' : i < 110 ? 'fork' : 'past' + (1 + i % 3); return { leg, k: 0.1 + 0.62 * r(), life: 0.45 + 0.5 * r(), back: 3 + 9 * r(), side: (r() - 0.5) * 2, size: 0.2 + 0.34 * r() }; });
   const news = parts.news ? parts.news(THREE) : []; news.forEach((c, i) => { c.group.position.set(PAST[i], 3.4, 0.4); scene.add(c.group); });
   const NAME = { G: '.###.#...##....#....#.####...##...#.###.', U: '#...##...##...##...##...##...##...#.###.', A: '.###.#...##...##...#######...##...##...#', R: '####.#...##...##...#####.#.#..#..#.#...#', D: '####.#...##...##...##...##...##...#####.', I: '###.#..#..#..#..#..#.###', N: '#...###..###..##.#.##.#.##..###..###...#' }, nameCells = []; let nameWide = 0;
   [...'GUARDIAN'].forEach((g, i) => { const w = NAME[g].length / 8; [...NAME[g]].forEach((c, j) => { if (c === '#') nameCells.push([nameWide + j % w + 0.5, 7.5 - Math.floor(j / w), i]); }); nameWide += w + 1.564; }); nameWide -= 1.564;
   const nameMesh = add(new THREE.InstancedMesh(box, solid(COLOR.dark), nameCells.length)); nameMesh.frustumCulled = false;
   const agent = parts.agent ? parts.agent(THREE, { COLOR, OUTLINES: parts.outlines, wx, wy, K, CY: FY }) : null; const stage = new THREE.Scene(), agentPixels = agent ? AGENT.pixels(THREE, renderer) : null; if (agent) stage.add(agent.group);
+  const mind = parts.mind ? parts.mind(THREE, { COLOR, x0: wx(112.8) + 24 - 54, y0: FY + 3 - 30.375, width: 108, height: 60.75 }) : null;
   const pixels = parts.pixels ? parts.pixels(THREE, renderer) : null;
   function rod(mesh, x0, x1, angle, color, thick = THICK, alpha = 1, z = 0, depth = 1) {                 // a straight piece of line that starts at today
     const len = Math.max(0, x1 - x0), mid = (x0 + x1) / 2; mesh.scale.set(Math.max(len, 1e-3), thick, depth); mesh.position.set(mid * Math.cos(angle), mid * Math.sin(angle), z); mesh.rotation.set(0, 0, angle); paint(mesh, color, len > 0.01 ? alpha : 0);
@@ -316,12 +331,12 @@ function makeStory(canvas, parts) {
   // ---------- camera: where the picture looks at the end of each part ----------
   const POSE = {
     logo: { x: 0, y: 0, w: 78 }, small: { x: 0, y: -0.5, w: 80 }, start: { x: 17.6, y: -9.6, w: 122 }, back: { x: 34, y: -3, w: 140 }, future: { x: FUTURE - 7, y: 6.5, w: 74 }, wide: { x: FUTURE * 0.41, y: 5.5, w: 150 },
-    mark: { x: wx(73.2), y: FY, w: 88 }, full: { x: wx(290.45), y: wy(58.7), w: 188 }, agent: { x: wx(112.8) + 24, y: FY + 3, w: 108 },
+    mark: { x: wx(73.2), y: FY, w: 88 }, full: { x: wx(290.45), y: wy(58.7), w: 188 }, agent: { x: wx(112.8) + 24, y: FY + 3, w: 108 }, mind: { x: wx(112.8) + 51.5, y: FY + 3, w: 150 },
   };
   const MOVES = [                                                           // from the start of one beat to the end of another: pose, then extra turn, tilt and zoom on the way
     ['build', 'build', POSE.logo], ['fall', 'fall', POSE.small, -14, 10, 0], ['turn', 'words', POSE.start, 10, 3, 0], ['run', 'run', POSE.future, -34, 8, -0.1], ['tri1', 'tri1', POSE.future, 0, 0, 0],
     ['back', 'back', POSE.back, 26, 7, 0.15], ['past1', 'past1', { x: PAST[0], y: 9.1, w: 61 }, 24, 5, 0.1], ['past2', 'past2', { x: PAST[1], y: 9.1, w: 61 }, 16, 4, 0.12], ['past3', 'past3', { x: PAST[2], y: 9.1, w: 61 }, 16, 4, 0.12], ['home', 'home', POSE.back, -26, 6, 0.1],
-    ['fork', 'fork', POSE.wide, -20, 6, -0.15], ['reel', 'land', POSE.mark, 0, 0, 0], ['name', 'name', POSE.full, 0, 0, 0], ['agent', 'agent', POSE.agent, 0, 0, 0],
+    ['fork', 'fork', POSE.wide, -20, 6, -0.15], ['reel', 'reel', { x: POSE.mark.x, y: 8.5, w: 142 }, 0, 0, 0], ['land', 'land', POSE.mark, 0, 0, 0], ['name', 'name', POSE.full, 0, 0, 0], ['agent', 'agent', POSE.agent, 0, 0, 0], ['mind', 'mind', POSE.mind, 0, 0, 0],
   ];
   const focusOf = tri => ({ x: tri.x, y: tri.y + TRIANGLE.H * 0.78, w: 2 * TRIANGLE.W / 1.8 });        // the spot where a 16:9 picture fits into the triangle
   function view(t, u, A, B) {
@@ -349,19 +364,20 @@ function makeStory(canvas, parts) {
   const q = new THREE.Quaternion(), e3 = new THREE.Euler(), m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   const curve = (a, c, b, k) => lerp(lerp(a, c, k), lerp(c, b, k), k);
   const mixShape = (a, b, k) => ({ H: lerp(a.H, b.H, k), W: lerp(a.W, b.W, k), f: lerp(a.f, b.f, k), px: lerp(a.px, b.px, k) });
-  let width = 0, height = 0;
+  let width = 0, height = 0, beatTime = 0;
 
   // each inner scene has its own clock; it runs on while the story waits at the stop
-  const clocks = { without: 0, with: 0, agent: 0 };
+  const clocks = { without: 0, with: 0, agent: 0, mind: 0 };
   function clock(t, live, reset) {
     if (reset || t < END_OF.scene1) clocks.without = live - (Math.min(t, END_OF.scene1) - START_OF.scene1);
     if (reset || t < END_OF.scene2) clocks.with = live - (Math.min(t, END_OF.scene2) - START_OF.scene2);
     if (reset || t < END_OF.agent) clocks.agent = live - (Math.min(t, END_OF.agent) - START_OF.agent);
+    if (reset || t < END_OF.mind) clocks.mind = live - (Math.min(t, END_OF.mind) - START_OF.mind);
     return { ...clocks };
   }
 
   function draw(t, live, flow, at0 = clocks) {
-    const u = {}; BEATS.forEach(([name]) => { u[name] = part(t, START_OF[name], END_OF[name]); });
+    beatTime = live; const u = {}; BEATS.forEach(([name]) => { u[name] = part(t, START_OF[name], END_OF[name]); });
     const fall = u.fall, run = ease(u.run), idle = Math.sin(live * 1.7);
 
     // 1 InnValley letters -> line
@@ -371,21 +387,21 @@ function makeStory(canvas, parts) {
       const wide = lerp(1, (HALF - 1) / H2, ease(part(fall, 0.1, 0.85)));
       cubes.forEach((c, i) => {
         const at = (c.home[0] + H2) / (2 * H2) * 0.5, b = slow(part(u.build, at, at + 0.5)), e = ease(part(fall, 0.02, 0.52));
-        v3.set(c.home[0] * wide, c.home[1] * (1 - e), 0.2); s3.set(lerp(1, wide * 1.02, e) * b, lerp(1, 0.4, e) * b, lerp(1, 0.6, e) * b); q.identity();
+        v3.set(c.home[0] * wide, c.home[1] * (1 - e), 0.2); s3.set(lerp(1, wide * 1.02, e) * b, lerp(1, LINE, e) * b, lerp(1, 0.6, e) * b); q.identity();
         cubeMesh.setMatrixAt(i, m4.compose(v3, q, s3));
       });
       cubeMesh.instanceMatrix.needsUpdate = true; paint(cubeMesh, COLOR.white);
     }
 
     // 2 the four brackets
-    const arrive = pop(part(u.build, 0.35, 1)), f = ease(part(fall, 0.1, 0.85)), logoY = [6.275, -5.276];
+    const arrive = pop(part(u.build, 0.35, 1)), f = ease(part(fall, 0.1, 0.85)), sleek = ease(part(fall, 0.3, 0.9)), logoY = [6.275, -5.276];
     const reel = ease(part(u.reel, 0.0, 0.95)), leftEnd = lerp(lerp(lerp(lerp(-H2, -HALF, f), PAST[0] - 23, ease(u.past1)), PAST[1] - 23, ease(u.past2)), PAST[2] - 23, ease(u.past3)), swing = ease(part(u.fork, 0, 0.45)), rise = ease(part(u.fork, 0.02, 0.5));
-    future1.bend(-ANGLE * swing, lerp(THICK * 0.9, 0.85, swing), 0.6); future2.bend(ANGLE * rise, THICK, 1);              // both open together, from one line into two
+    future1.bend(-ANGLE * swing, LINE * 0.9, 0.6); future2.bend(ANGLE * rise, LINE, 1);              // both open together, from one line into two
 
     // left end of the line; later it opens the claim of World Direct
     const open = ease(part(u.name, 0.42, 0.95)), light = ease(part(u.dee, 0.12, 0.75));
     {
-      const k = ease(part(u.name, 0.3, 0.5)), c = { H: 11.6 * K, W: 9.6 * K, f: 0.78, px: 0 }, sh = mixShape(BRACKET, c, u.name > 0 ? 1 : 0), x0 = leftEnd;
+      const k = ease(part(u.name, 0.3, 0.5)), c = { H: 11.6 * K, W: 9.6 * K, f: 0.78, px: 0 }, sh = u.name > 0 ? c : mixShape(BRACKET, HEAD, sleek), x0 = leftEnd;
       if (u.name <= 0) L2.set({ ...sh, x: x0 - (1 - arrive) * 10, y: lerp(logoY[1], 0, f), z: 0.5, color: COLOR.white, alpha: part(u.build, 0.1, 0.4) });
       else L2.set({ ...sh, x: wx(182.4), y: wy(101), d: 0.1, color: COLOR.black, alpha: u.agent > 0 ? 0 : k * (1 - part(u.name, 0.96, 1)) });
       C2.set({ ...sh, x: lerp(wx(209), wx(580.9), open), y: wy(101), d: 0.1, turn: Math.PI, color: COLOR.black, alpha: u.name > 0 ? k * (1 - part(u.name, 0.96, 1)) : 0 });
@@ -394,7 +410,7 @@ function makeStory(canvas, parts) {
     // second left bracket -> START arrow
     const turn = ease(part(u.turn, 0.05, 1)), sink = ease(part(u.disc, 0.17, 0.42)), shut = 0;
     L1.set({
-      ...mixShape(BRACKET, ARROW, ease(part(u.turn, 0.2, 1))), W: lerp(lerp(BRACKET.W, ARROW.W, ease(part(u.turn, 0.2, 1))), 0.02, shut), x: curve(lerp(-H2, -HALF, f) - (1 - arrive) * 10, -17, 0, turn), y: curve(lerp(logoY[0], 0, f), -17, CY + 22.35 * S, turn), z: lerp(lerp(0.5 - 1.1 * f, 0.5, part(u.turn, 0, 0.3)) + 5 * bump(u.turn), 0.53, u.disc),
+      ...mixShape(mixShape(BRACKET, HEAD, sleek), ARROW, ease(part(u.turn, 0.2, 1))), W: lerp(lerp(lerp(BRACKET.W, HEAD.W, sleek), ARROW.W, ease(part(u.turn, 0.2, 1))), 0.02, shut), x: curve(lerp(-H2, -HALF, f) - (1 - arrive) * 10, -17, 0, turn), y: curve(lerp(logoY[0], 0, f), -17, CY + 22.35 * S, turn), z: lerp(lerp(0.5 - 1.1 * f, 0.5, part(u.turn, 0, 0.3)) + 5 * bump(u.turn), 0.53, u.disc),
       turn: -Math.PI / 2 * ease(part(u.turn, 0.15, 0.95)), d: lerp(1, 0.02, sink), color: new THREE.Color(COLOR.white).lerp(new THREE.Color(COLOR.hole), sink), side: sink > 0 ? COLOR.hole : undefined, alpha: part(u.build, 0.1, 0.4),
     });
     const grown = pop(part(u.disc, 0.15, 0.9));
@@ -416,28 +432,28 @@ function makeStory(canvas, parts) {
     const pulse = FUTURE * run, home = ease(part(u.back, 0.18, 0.95)), again = ease(part(u.fork, 0.08, 0.98)), greyed = ease(part(u.back, 0, 0.3)), grown1 = (HALF - 0.9) * spread;
     const tipA = lerp(lerp(HALF, TIP, run), 6.2, home), tipB = lerp(6.2, TIP, again), gone = 1 - part(u.reel, 0.5, 0.95), drawn = u.fall > 0 ? 1 : 0;
     const line = u.run > 0 ? Math.max(0, tipA - 0.9) : grown1, left = u.past1 > 0 ? -leftEnd - 0.9 : grown1;
-    rod(past, -left, 0, 0, COLOR.white, 1.0, drawn); rod(lineA, 0, u.fork > 0 ? 0 : line, 0, COLOR.white, 1.0, drawn);
+    rod(past, -left, 0, 0, COLOR.white, LINE, drawn); rod(lineA, 0, u.fork > 0 ? 0 : line, 0, COLOR.white, LINE, drawn);
     future1.show(FUTURE * (1 - reel), COLOR.greyLine, part(u.back, 0.05, 0.12) * gone, -0.3);
     future2.show(u.fork > 0 ? Math.min(tipB - 0.9, FUTURE) * (1 - reel) : 0, COLOR.white, (u.fork > 0 ? 1 : 0) * gone, 0);
     const over = u.fork > 0 ? lerp(tipB - 0.9, FUTURE + 0.4, ease(part(u.tri2, 0, 0.5))) - FUTURE : 0, far = future2.on(FUTURE);                    // the last piece up to the arrow, a little past 2036
-    rest2.scale.set(Math.max(1e-3, over), 1.0, 1); rest2.position.set(far.x + over / 2 * Math.cos(far.a), far.y + over / 2 * Math.sin(far.a), 0); rest2.rotation.z = far.a; paint(rest2, COLOR.white, over > 0.01 && reel <= 0 ? 1 : 0);
+    rest2.scale.set(Math.max(1e-3, over), LINE, 1); rest2.position.set(far.x + over / 2 * Math.cos(far.a), far.y + over / 2 * Math.sin(far.a), 0); rest2.rotation.z = far.a; paint(rest2, COLOR.white, over > 0.01 && reel <= 0 ? 1 : 0);
     // small marks: a quarter of a year each
-    const mark = (mesh, i, x, y, a, up, sway = 1) => { q.setFromEuler(e3.set(0, 0, a)); v3.set(x, y, 0.2); s3.set(up > 0.01 ? 0.4 : 0, up > 0.01 ? 2.5 * up * sway : 0, 0.5); mesh.setMatrixAt(i, m4.compose(v3, q, s3)); };
+    const mark = (mesh, i, x, y, a, up, sway = 1) => { q.setFromEuler(e3.set(0, 0, a)); v3.set(x, y, 0.2); s3.set(up > 0.01 ? 0.17 : 0, up > 0.01 ? (i % 4 === 1 ? 2.5 : 1.7) * up * sway : 0, 0.3); mesh.setMatrixAt(i, m4.compose(v3, q, s3)); };
     const leave = d => part(reel, Math.max(0.01, 0.93 - d / FUTURE), Math.max(0.07, 0.99 - d / FUTURE));
     const ready = d => pop(part(fall, 0.56 + 0.22 * d / HALF, 0.78 + 0.22 * d / HALF));
     for (let i = 0; i < 40; i++) {
       const d = (i + 1) * MINOR, a = future1.on(d), b = future2.on(d), year = (i + 1) % 4 === 0, left1 = leave(d);
-      mark(marksA, i, a.x, a.y, a.a, year ? 0 : d < HALF - 1 ? ready(d) * (1 - left1) : pop(part(pulse, d - 4, d + 1)) * (1 - left1), lerp(voice(d, flow, i), 1, greyed));
+      mark(marksA, i, a.x, a.y, a.a, year ? 0 : d < HALF - 3.4 ? ready(d) * (1 - left1) : pop(part(pulse, d - 4, d + 1)) * (1 - left1), lerp(voice(d, flow, i), 1, greyed));
       mark(marksB, i, b.x, b.y, b.a, u.fork > 0 && !year ? pop(part(tipB, d - 1, d + 4)) * (1 - left1) : 0, voice(d, flow, i));
     }
-    for (let i = 0; i < 94; i++) { const d = i * MINOR; mark(marksP, i, -d, 0, 0, i === 0 || i === 4 || i === 8 ? 0 : d < HALF - 1 ? ready(d) : pop(part(-leftEnd, d, d + 5)), voice(-d, flow, -i)); }
+    for (let i = 0; i < 94; i++) { const d = i * MINOR; mark(marksP, i, -d, 0, 0, i === 0 || i === 4 || i === 8 ? 0 : d < HALF - 3.4 ? ready(d) : pop(part(-leftEnd, d, d + 5)), voice(-d, flow, -i)); }
     [marksA, marksB, marksP].forEach(m => { m.instanceMatrix.needsUpdate = true; }); paint(marksA, mix(COLOR.white, COLOR.greyLine, greyed), gone); paint(marksB, COLOR.white, gone); paint(marksP, COLOR.white, 1);
     // a round point and the number for every year
-    const NAVY = '#0a3a5c';
+    const NAVY = '#2fb4ff';
     for (let i = 0; i < 10; i++) {
       const d = (i + 1) * YEAR, a = future1.on(d), b = future2.on(d), left1 = leave(d), upA = Math.max(i < 2 ? ready(d) : 0, pop(part(pulse, d - 5, d + 1))) * (1 - left1), upB = u.fork > 0 ? pop(part(tipB, d - 2, d + 5)) * (1 - left1) : 0, end = i === 9 ? 1.35 : 1;
-      yearsA[i].set(a.x, a.y, 1.55 * end * Math.max(0, upA), mix(COLOR.white, COLOR.greyEdge, greyed).clone(), new THREE.Color('#ffffff').lerp(new THREE.Color(NAVY), i < 2 && u.run <= 0 ? 1 : part(t, bornA[i] + 0.1, bornA[i] + 0.7)).lerp(new THREE.Color(COLOR.greyFill), greyed), gone);
-      yearsB[i].set(b.x, b.y, 1.55 * end * Math.max(0, upB), COLOR.white, new THREE.Color('#ffffff').lerp(new THREE.Color(i === 9 ? COLOR.blue : NAVY), part(t, bornB[i] + 0.1, bornB[i] + 0.7)), gone);
+      yearsA[i].set(a.x, a.y, 1.55 * end * Math.max(0, upA), mix(COLOR.white, COLOR.greyEdge, greyed).clone(), new THREE.Color('#ffffff').lerp(new THREE.Color(NAVY), i < 2 && u.run <= 0 ? 1 : part(t, bornA[i] + 0.1, bornA[i] + 0.7)).lerp(new THREE.Color(COLOR.greyFill), greyed), gone, 1 - greyed);
+      yearsB[i].set(b.x, b.y, 1.55 * end * Math.max(0, upB), COLOR.white, new THREE.Color('#ffffff').lerp(new THREE.Color(i === 9 ? '#8fdcff' : NAVY), part(t, bornB[i] + 0.1, bornB[i] + 0.7)), gone);
       wavesA[i](a.x, a.y, (t - bornA[i]) / 0.95, i === 9 ? 10 : 6.5, 0.8 * (1 - greyed)); wavesB[i](b.x, b.y, (t - bornB[i]) / 0.95, i === 9 ? 10 : 6.5);
       if (i < 9) {
         write(namesA[i], i + 1, a.x, a.y - 4.4, 2.1, mix(COLOR.white, COLOR.grey, greyed), clamp(upA) * part(u.run, 0.12, 0.32) * (1 - greyed) * (i === 8 ? 1 - part(u.tri1, 0, 0.15) : i === 4 ? 1 - part(u.run, 0.8, 1) : 1), 0.5);
@@ -463,13 +479,13 @@ function makeStory(canvas, parts) {
     }
     PAST.forEach((x, i) => {
       wavesP[i](x, 0, (t - bornP[i]) / 0.62, 9);
-      const up = pop(part(-leftEnd, -x - 2, -x + 8)); yearsP[i].set(x, 0, 2.0 * Math.max(0, up), COLOR.white, COLOR.blue);
+      const up = pop(part(-leftEnd, -x - 2, -x + 8)); yearsP[i].set(x, 0, 2.0 * Math.max(0, up), COLOR.white, NAVY);
       write(namesP[i], 11 + i, x, -4.9, 2.9, COLOR.white, clamp(up), 0.5);
       if (news[i]) { const k = ease(part(u['past' + (i + 1)], 0.42, 1)); news[i].group.visible = k > 0.002 && u.fork < 0.5; if (k > 0.002) news[i].update(clamp(k), live, 1); }
     });
-    const stem = 8 * slow(part(u.disc, 0.3, 1)); today.scale.set(1.15, stem + 1e-3, 1.1); today.position.set(0, CY + R + 1.1 + stem / 2, 0.3); paint(today, COLOR.white, part(u.disc, 0.2, 0.3));
+    const stem = 8 * slow(part(u.disc, 0.3, 1)); today.scale.set(LINE * 1.15, stem + 1e-3, 0.8); today.position.set(0, CY + R + 1.1 + stem / 2, 0.3); paint(today, COLOR.white, part(u.disc, 0.2, 0.3));
     const aEnd = future1.on(FUTURE), bEnd = future2.on(FUTURE), su = pop(part(u.tri1, 0.3, 0.8)), sb = u.tri2 > 0 ? pop(part(u.tri2, 0.3, 0.8)) : 0;
-    [[stemA, aEnd, su, greyed], [stemB, bEnd, sb, 0]].forEach(([m, at, up, g]) => { const keep = 1 - ease(part(u.reel, 0, 0.2)); m.scale.set(0.8, Math.max(1e-3, 2.9 * up * keep), 0.9); m.position.set(at.x, at.y + 2.9 * up - 1.45 * up * keep, 0.1); m.rotation.z = 0; paint(m, mix(COLOR.white, COLOR.greyEdge, g), up * keep > 0.01 ? gone : 0); });
+    [[stemA, aEnd, su, greyed], [stemB, bEnd, sb, 0]].forEach(([m, at, up, g]) => { const keep = 1 - ease(part(u.reel, 0, 0.2)); m.scale.set(LINE, Math.max(1e-3, 2.9 * up * keep), 0.6); m.position.set(at.x, at.y + 2.9 * up - 1.45 * up * keep, 0.1); m.rotation.z = 0; paint(m, mix(COLOR.white, COLOR.greyEdge, g), up * keep > 0.01 ? gone : 0); });
 
     // numbers: above the line while they run, under the line when the triangle takes their place
     const CAP = 6, off = 1 - part(u.reel, 0, 0.35), drop1 = ease(part(u.tri1, 0, 0.36)), drop2 = ease(part(u.tri2, 0, 0.36));
@@ -484,13 +500,13 @@ function makeStory(canvas, parts) {
     // 4 the two triangles
     const bob = 0.28 * idle, lift = 2.9;
     const place = (n, base, k) => {                                         // straight up and down towards each other, only at the end a little to the side, so that they overlap like in the W
-      const e = ease(k), side = ease(part(k, 0.55, 1)); return { x: lerp(base.x, wx(n === 1 ? 38.5 : 68.1), side), y: lerp(base.y, wy(67.3), e), z: lerp(0.5, n === 1 ? 0.5 : 0.75, e) };
+      const e = ease(part(k, 0, 0.64)), side = ease(part(k, 0.62, 1)); return { x: lerp(base.x, wx(n === 1 ? 38.5 : 68.1), side), y: lerp(base.y, wy(67.3), e), z: lerp(0.5, n === 1 ? 0.5 : 0.75, e) };
     };
-    const form = (u1) => ({ ...mixShape(BRACKET, { ...TRIANGLE, f: 0.7 }, ease(part(u1, 0.1, 0.62))), f: lerp(0.7, 0, ease(part(u1, 0.5, 0.95))), turn: lerp(Math.PI, Math.PI / 2, ease(part(u1, 0.05, 0.6))) });
+    const form = (u1) => ({ ...mixShape(HEAD, { ...TRIANGLE, f: 0.7 }, ease(part(u1, 0.1, 0.62))), f: lerp(HEAD.f, 0, ease(part(u1, 0.5, 0.95))), turn: lerp(Math.PI, Math.PI / 2, ease(part(u1, 0.05, 0.6))) });
     const color = (u1, c) => new THREE.Color(COLOR.white).lerp(new THREE.Color(c), ease(part(u1, 0.42, 0.85)));
-    const spotA = { x: a1.x, y: a1.y + lift + bob * (1 - greyed) }, spotT = { x: b1.x, y: b1.y + lift + bob }, flyA = part(t, START_OF.reel + 0.35, END_OF.land - 0.1), flyB = flyA, returned = ease(part(t, START_OF.reel + 0.3, START_OF.land + 0.7)), on = u.agent > 0 && agent ? 0 : 1;
+    const spotA = { x: a1.x, y: a1.y + lift + bob * (1 - greyed) }, spotT = { x: b1.x, y: b1.y + lift + bob }, flyA = part(t, START_OF.land - 0.15, END_OF.land - 0.05), flyB = flyA, returned = ease(part(t, START_OF.reel + 0.3, START_OF.land + 0.7)), on = u.agent > 0 && agent ? 0 : 1;
     const still = part(u.name, 0.5, 0.95), thin = lerp(1.3, 0.05, still);
-    if (u.tri1 <= 0) R1.set({ ...BRACKET, x: lerp(RIGHT1, HALF, f) + (u.run > 0 ? tipA - HALF : 0) + (1 - arrive) * 10, y: lerp(logoY[0], 0, f), z: 0.5 - 1.1 * ease(part(fall, 0.6, 1)) + 4 * bump(f), turn: Math.PI, color: COLOR.white, alpha: part(u.build, 0.2, 0.5) });
+    if (u.tri1 <= 0) R1.set({ ...mixShape(BRACKET, HEAD, sleek), x: lerp(RIGHT1, HALF, f) + (u.run > 0 ? tipA - HALF : 0) + (1 - arrive) * 10, y: lerp(logoY[0], 0, f), z: 0.5 - 1.1 * ease(part(fall, 0.6, 1)) + 4 * bump(f), turn: Math.PI, color: COLOR.white, alpha: part(u.build, 0.2, 0.5) });
     else {
       const k = ease(part(u.tri1, 0, 0.75)), at = place(1, { x: curve(TIP, TIP + 4, spotA.x, k), y: curve(0, 8, spotA.y, k) }, flyA), c = color(u.tri1, COLOR.light).lerp(new THREE.Color(COLOR.greyFill), greyed * (1 - returned));
       R1.set({ ...form(u.tri1), ...at, z: at.z + 3 * bump(k), d: thin, color: c, alpha: on * (1 - part(u.name, 0.9, 0.98)) });
@@ -502,7 +518,7 @@ function makeStory(canvas, parts) {
     };
     if (u.tri2 <= 0) {
       const at = u.fork > 0 ? future2.on(tipB) : { x: tipA, y: lerp(logoY[1], 0, f), a: 0 };
-      R2.set({ ...BRACKET, x: (u.run > 0 ? at.x : lerp(H2, HALF, f)) + (1 - arrive) * 10, y: at.y, z: 0.55, turn: Math.PI - Math.PI * ease(part(u.back, 0.04, 0.2)) + Math.PI * ease(part(u.back, 0.74, 0.96)) + at.a, color: COLOR.white, alpha: part(u.build, 0.2, 0.5) });
+      R2.set({ ...mixShape(BRACKET, HEAD, sleek), x: (u.run > 0 ? at.x : lerp(H2, HALF, f)) + (1 - arrive) * 10, y: at.y, z: 0.55, turn: Math.PI - Math.PI * ease(part(u.back, 0.04, 0.2)) + Math.PI * ease(part(u.back, 0.74, 0.96)) + at.a, color: COLOR.white, alpha: part(u.build, 0.2, 0.5) });
     } else {
       const k = ease(part(u.tri2, 0, 0.75)), tip = future2.on(TIP), at = place(2, { x: curve(tip.x, tip.x + 4, spotT.x, k), y: curve(tip.y, tip.y + 8, spotT.y, k) }, flyB);
       R2.set({ ...form(u.tri2), ...at, turn: form(u.tri2).turn + tip.a * (1 - k), z: at.z + 3 * bump(k), d: thin, color: color(u.tri2, COLOR.blue), alpha: on * (1 - part(u.name, 0.9, 0.98)) });
@@ -514,11 +530,11 @@ function makeStory(canvas, parts) {
     frame(E1, R1.mesh, u.tri1 > 0 ? ease(part(u.tri1, 0.82, 1)) : 0, new THREE.Color(COLOR.white).lerp(new THREE.Color(COLOR.greyEdge), greyed * (1 - returned)), ease(part(flyA, 0.12, 0.5)));
     frame(E2, R2.mesh, u.tri2 > 0 ? ease(part(u.tri2, 0.82, 1)) : 0, COLOR.white, ease(part(flyB, 0.12, 0.5)), lerp(1.05, 0.62, ease(u.in2) - ease(u.out2)));
     official.forEach((m, i) => paint(m, [COLOR.dark, COLOR.light, COLOR.blue, COLOR.dark][i], on * part(u.name, 0.82, 0.9)));
-    if (agent) { agent.group.visible = u.agent > 0; if (u.agent > 0) agent.update(part(u.agent, 0.08, 0.95), Math.max(0, live - at0.agent), 0, 1); }
+    if (agent) { agent.group.visible = u.agent > 0; agent.heartAlpha = 1 - part(u.mind, 0.04, 0.06); if (u.agent > 0) agent.update(part(u.agent, 0.08, 0.95), Math.max(0, live - at0.agent), 0, 1, part(u.open, 0.12, 0.85) * (1 - part(u.mind, 0.2, 0.42))); }
     nameMesh.visible = u.agent > 0.5;
     if (nameMesh.visible) {
       const cell = 0.9, x0 = wx(112.8) + 50.5 - nameWide * cell / 2, y0 = FY + 3 - 4 * cell;
-      nameCells.forEach(([x, y, i], j) => { const k = slow(part(u.agent, 0.56 + 0.036 * i + 0.006 * (j % 7), 0.74 + 0.036 * i)); v3.set(x0 + x * cell, y0 + y * cell - 3 * (1 - k), 0.3); s3.set(cell * k, cell * k, 0.3); q.identity(); nameMesh.setMatrixAt(j, m4.compose(v3, q, s3)); });
+      nameCells.forEach(([x, y, i], j) => { const k = slow(part(u.agent, 0.56 + 0.036 * i + 0.006 * (j % 7), 0.74 + 0.036 * i)) * (1 - ease(part(u.open, 0.03 * i, 0.3 + 0.03 * i))); v3.set(x0 + x * cell, y0 + y * cell - 3 * (1 - k), 0.3); s3.set(cell * k, cell * k, 0.3); q.identity(); nameMesh.setMatrixAt(j, m4.compose(v3, q, s3)); });
       nameMesh.instanceMatrix.needsUpdate = true; paint(nameMesh, COLOR.dark);
     }
 
@@ -533,31 +549,32 @@ function makeStory(canvas, parts) {
     let spot = { x: 0, y: 0, s: 1 };
     if (mixIn > 0) {
       const name = first ? 'scene1' : 'scene2', time = clamp(t - START_OF[name], -2, END_OF[name] - START_OF[name]);      // the phone already rings during the flight
-      const ring = now.update(time, live - (first ? at0.without : at0.with), frozen); if (now.button && u.out2 > 0 && p < 0.9995) now.button.visible = false;
+      const ring = now.update(time, live - (first ? at0.without : at0.with), frozen, first ? 0 : u.guard); if (now.button && u.out2 > 0 && p < 0.9995) now.button.visible = false;
       let look = { ...L.safe, x: 0.28, y: 0.02, r: 0.98 }; if (first) look = orb.mix(look, { ...L.danger, x: 0.28, y: 0, r: 1.08 }, ease(part(t - START_OF.scene1, 2.5, 3.6)));
       if (p < 0.9995) { const F = focusOf(first ? A : B), o = new THREE.Vector3(F.x, F.y, 0.5).project(camera); spot = { x: o.x, y: o.y, s: Math.pow(clamp(2 * TRIANGLE.W / c.w / 1.8), 0.8) }; }
       const shift = new THREE.Matrix4().set(spot.s, 0, 0, spot.x, 0, spot.s, 0, spot.y, 0, 0, 1, 0, 0, 0, 0, 1);
-      [now.camera, now.frontCamera].forEach(c => { if (!c) return; c.updateProjectionMatrix(); c.projectionMatrix.premultiply(shift); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); });
+      [now.camera, now.frontCamera, now.guard && now.guard.camera].forEach(c => { if (!c) return; c.updateProjectionMatrix(); c.projectionMatrix.premultiply(shift); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); });
       if (!now.front) {
         look.x = look.x * spot.s + spot.x * 16 / 9; look.y = look.y * spot.s + spot.y; look.r *= spot.s;
         look.beat = ring.phase || 0; look.grey = frozen; orb.draw(innerOrb, look, flow); now.scene.background = innerOrb.texture;
       }
       now.show = target => {
         renderer.setRenderTarget(target); renderer.clear();
-        if (now.front) pixels.draw(target, now.scene, now.camera, width, height, frozen, now.front, now.frontCamera); else renderer.render(now.scene, now.camera);
+        if (now.front) pixels.draw(target, now.scene, now.camera, width, height, frozen, now.front, now.frontCamera, now.guard); else renderer.render(now.scene, now.camera);
+        if (now.guard && now.guard.active && agentPixels) agentPixels.draw(target, now.guard.scene, now.guard.camera, width, height, 4);
       };
       if (p < 0.9995) { now.show(innerView); renderer.setRenderTarget(null); }
     }
 
     // 7 the green button comes out of the paused picture and becomes the green dot
     {
-      const onD = u.agent > 0 && agent ? 0 : 1, goal = { x: wx(156.1), y: wy(8.7), r: 8.7 * K }, edge = 1.05 * (1 - ease(part(flyB, 0.12, 0.5))), besides = { x: TRIANGLE.W * (1 + (edge + edge / Math.sin(Math.atan(TRIANGLE.W / TRIANGLE.H))) / TRIANGLE.H) + 0.7 + 2.327, y: TRIANGLE.H + edge - 2.327 }, rest = { x: B.x + besides.x, y: B.y + besides.y, r: 2.327 }, k = ease(part(u.out2, 0.1, 0.97)), fly = ease(part(u.land, 0.2, 0.92));
+      const onD = u.agent > 0 && agent ? 0 : 1, goal = { x: wx(156.1), y: wy(8.7), r: 8.7 * K }, edge = 1.05 * (1 - ease(part(flyB, 0.12, 0.5))), besides = { x: TRIANGLE.W * (1 + (1.05 + 1.05 / Math.sin(Math.atan(TRIANGLE.W / TRIANGLE.H))) / TRIANGLE.H) + 0.7 + 2.327, y: TRIANGLE.H + edge - 2.327 }, rest = { x: B.x + besides.x, y: B.y + besides.y, r: 2.327 }, k = ease(part(u.out2, 0.1, 0.97)), fly = ease(part(t, START_OF.land + 1.05, START_OF.dee + 0.95));
       let x = rest.x, y = rest.y, r = rest.r;
       if (u.out2 > 0 && u.out2 < 1) {
         const eye = now.frontCamera || now.camera; eye.updateMatrixWorld(true); const a = now.anchor.clone().project(eye), up = now.anchor.clone().add(new THREE.Vector3(0, now.anchorRadius, 0)).project(eye), h = c.w * 9 / 16;
         x = lerp(c.x + a.x * c.w / 2, rest.x, k); y = lerp(c.y + a.y * h / 2, rest.y, k); r = lerp(Math.abs(up.y - a.y) * h / 2, rest.r, k);
       }
-      if (u.out2 >= 1) { x = R2.mesh.position.x + besides.x; y = R2.mesh.position.y + besides.y; }
+      if (u.out2 >= 1) { x = spotT.x + besides.x; y = R2.mesh.position.y + besides.y; }
       if (fly > 0) { x = lerp(x, goal.x, fly); y = lerp(y, goal.y, fly); r = goal.r; }
       const z = lerp(lerp(Math.max(1.6, R2.mesh.position.z + 0.8), 1.6, part(fly, 0.5, 1)), 0.56, ease(u.dee)), near = 1 - (z - 0.5) / dist, v = dot.material.uniforms;      // near: the dot is a little closer to the camera than the triangle, so it is drawn a little smaller and closer to the middle
       dot.position.set(c.x + (x - c.x) * near, c.y + (y - c.y) * near, z); dot.scale.setScalar(r * near); dot.visible = u.out2 > 0 && onD > 0; v.uColor.value.set(COLOR.lime); v.uAlpha.value = 1; dot.renderOrder = 6; dot.material.depthTest = u.out2 >= 1;
@@ -583,11 +600,12 @@ function makeStory(canvas, parts) {
     pane.visible = mixIn > 0.002;
     const look = { ...glow(t), pan: c.x, wide: c.w }; renderer.setRenderTarget(null); renderer.clear(); orb.draw(null, look, flow); renderer.render(scene, camera);
     if (agent && u.agent > 0) agentPixels.draw(null, stage, camera, width, height, AGENT.size(part(u.agent, 0.08, 0.95)));
+    if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w } }); renderer.render(mind.scene, camera); }
   }
 
   function size(w, h) { if (w === width && h === height) return; width = w; height = h; renderer.setSize(w, h, false); innerOrb.setSize(w, h); innerView.setSize(w, h); }
   // draw one picture of every part once, so nothing has to be prepared while the story runs
-  function warm() { [0.8, 3, 5, 6, 9, 10.2, END_OF.past1, END_OF.past2, END_OF.past3, START_OF.agent + 1.5, START_OF.in1 + 1, START_OF.scene1 + 1, END_OF.scene1, START_OF.out1 + 0.9, START_OF.fork + 1, START_OF.in2 + 1, END_OF.freeze, START_OF.out2 + 1, START_OF.land + 1, START_OF.dee + 1, START_OF.name + 1, total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
+  function warm() { [0.8, 3, 5, 6, 9, 10.2, END_OF.past1, END_OF.past2, END_OF.past3, START_OF.agent + 1.5, START_OF.in1 + 1, START_OF.scene1 + 1, END_OF.scene1, START_OF.out1 + 0.9, START_OF.fork + 1, START_OF.in2 + 1, END_OF.freeze, START_OF.guard + 1.2, END_OF.guard, START_OF.out2 + 1, START_OF.land + 1, START_OF.dee + 1, START_OF.name + 1, END_OF.open, START_OF.mind + 1.4, total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
   return { draw, size, clock, warm, renderer, inside };
 }
 

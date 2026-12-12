@@ -8,7 +8,7 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 |---|---|
 | Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.7 s finishes the move quickly |
 | Left arrow | one stop back |
-| 1 to 9, 0 | jump to stop 1 to 10. With Shift: 1 to 5 jump to stop 11 to 15 |
+| 1 to 9, 0 | jump to stop 1 to 10. With Shift: 1 to 7 jump to stop 11 to 17 |
 | Home | start again |
 
 ## On stage
@@ -26,17 +26,19 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 | 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 3.8 |
 | 3 | The START logo points at today, 2026 | 6.4 |
 | 4 | The line runs to 2036, the first World Direct triangle points at it | 10.95 |
-| 5 | Inside the first triangle: a living room, a scam call **without** Guardian | 17.95 |
+| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there | 17.95 |
 | 6 | Back out and back to START, 2026. The first future turns grey | 22.05 |
-| 7, 8, 9 | Into the past: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 24.45, 26.35, 28.25 |
+| 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 24.45, 26.35, 28.25 |
 | 10 | Today again | 30.65 |
 | 11 | A second line runs to another 2036 and the second triangle | 34.7 |
 | 12 | Inside the second triangle: the same call, **paused** before it is picked up | 39.8 |
-| 13 | Out again, both triangles visible, the first one grey | 41.7 |
-| 14 | The triangles move together from above and below and become the World Direct logo | 48.2 |
-| 15 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear. It is pixel art like the living room | 51.2 |
+| 13 | Guardian jumps out of the phone, opens a shield over her and answers in her place. The room has its colours again inside the shield | 42.2 |
+| 14 | Out again, both triangles visible, the first one grey | 44.1 |
+| 15 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 50.8 |
+| 16 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 53.8 |
+| 17 | Its chest opens, the heart flies out, comes apart and becomes the network that shows how Guardian works: listens, looks for scam patterns, decides, protects | 59.3 |
 
-The moves alone take about 43 seconds, the two scenes inside the triangles 5 and 3 seconds. Both scenes are stand-ins until the scripts are built in.
+The moves alone take about 49 seconds, the two scenes inside the triangles 5 and 5.5 seconds. Both scenes are stand-ins until the scripts are built in.
 
 The split on the way to stop 11 can be shown in two ways. `CURVED` near the top of `story.js` switches between two soft curves (`true`, how it is now) and two straight lines (`false`). Both start at START, 2026. With `SPLIT` the two curves can run together for a while first, for example `2 * YEAR`.
 
@@ -46,11 +48,12 @@ Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the
 
 ## How to change the scenes inside the triangles
 
-`inside.js` gives the story two scenes, `without` and `with`. Each one has a `length` in seconds and a function `update(t, live, frozen)`:
+`inside.js` gives the story two scenes, `without` and `with`. Each one has a `length` in seconds and a function `update(t, live, frozen, guard)`:
 
 - `t` is the time in the scene. It runs from about -2 (the phone already rings while we fly in) to `length`.
 - `live` is the same clock, but it keeps running while the story waits at the stop. Use it for breathing, blinking and the call time.
 - `frozen` goes from 0 to 1 at the pause (only in `with`).
+- `guard` goes from 0 to 1 while Guardian jumps out of the phone (only in `with`, 2.4 seconds, beat `guard`).
 - `scene` and `camera` are the living room. It is drawn small (270 lines) and shown with fine pixels.
 - `front` and `frontCamera` are the big phone in front of it, in full resolution.
 
@@ -63,7 +66,8 @@ If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` t
 | `story.js` | Everything that moves outside the triangles. The list `BEATS` at the top holds all times in seconds |
 | `inside.js` | The two scenes inside the triangles: living room, woman, phone. This is the file to change when the scripts are there |
 | `news.js` | The three news cards in the past. Their words come from [facts.md](facts.md) |
-| `agent.js` | The agent made from the parts of the World Direct logo. `update(k, live, talk, alpha)`: `k` 0 = logo, 1 = agent, `talk` 1 = it speaks |
+| `agent.js` | The agent made from the parts of the World Direct logo. `update(k, live, talk, alpha, open)`: `k` 0 = logo, 1 = agent, `talk` 1 = it speaks, `open` 1 = the chest is open |
+| `mind.js` | The heart that becomes the network, with all its words. The four steps and the six patterns are the ones of our scam detector |
 | `sky.js` | The background of the story: the glowing orb over the mountains, night and morning, and its colours (`LOOKS`) |
 | `orb.js` | The calm orb alone, used by `flow.html` |
 | `player.js` | Keys and film export |

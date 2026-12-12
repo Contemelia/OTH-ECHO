@@ -71,3 +71,4 @@ These came up in the first team discussion, before the folders existed:
 | 2 | [The conversation is the payment](Afraaz/02-conversation-is-the-payment.md) | Afraaz | shortlisted |
 | 3 | [Trust built into every call](Afraaz/03-trust-in-every-call.md) | Afraaz | shortlisted |
 | 4 | [Earlier ideas, parked](Afraaz/04-parked-earlier-ideas.md) | Afraaz | parked |
+| 5 | [ECHO: the listener decides the format](Marshall/01-echo-listener-decides-format.md) | Marshall | raw |

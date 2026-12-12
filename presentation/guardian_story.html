@@ -1638,7 +1638,8 @@ const CALL = (() => {
     const top = Math.max(...level), on = level.map(v => v > 0.07 * top ? 1 : 0), all = on.reduce((a, b) => a + b, 0);
     const parts = line.text.split('|').map(p => p.trim().split(' ')), words = parts.flat(), weight = words.map(w => w.replace(/[^\p{L}]/gu, '').length + 1.6), sum = weight.reduce((a, b) => a + b, 0);
     let q = 0, i = 0, heard = 0; const at = words.map((w, n) => { const goal = q / sum * all; while (i < on.length - 1 && (heard < goal || !on[i])) { heard += on[i]; i++; } q += weight[n]; return i * 0.02; });
-    return { level: level.map(v => v / top), at, parts };
+    let peak = 0; for (let j = 0; j < d.length; j++) peak = Math.max(peak, Math.abs(d[j]));
+    return { level: level.map(v => v / top), at, parts, loud: 0.8 / peak };      // every voice equally loud, none distorted
   }
   async function ready(frame) {
     if (typeof VOICES === 'undefined') return;
@@ -1655,8 +1656,8 @@ const CALL = (() => {
   function plan(lines) { let t = 0.15; const out = lines.map((l, i) => { t += i ? (l.wait || 0.12) : 0; const o = { ...l, begin: t }; t += l.sound.duration; return { ...o, end: t }; }); return out; }
   function begin(p) {
     place = { ...p, lines: plan(p.lines) }; start = ctx.currentTime; shown = ''; gain = ctx.createGain(); gain.connect(ctx.destination); box.className = p.name; box.innerHTML = '';
-    sounds = place.lines.map(l => { const s = ctx.createBufferSource(); s.buffer = l.sound; let out = s;      // the call sounds like a telephone, Guardian's private words to Maria stay clear
-      if (l.who !== 'guardian') { const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 3600; g.gain.value = 1.35; s.connect(hp); hp.connect(lp); lp.connect(g); out = g; }
+    sounds = place.lines.map(l => { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = l.sound; v.gain.value = l.loud; s.connect(v); let out = v;      // the call sounds like a telephone, Guardian's private words to Maria stay clear
+      if (l.who !== 'guardian') { const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 3600; v.connect(hp); hp.connect(lp); out = lp; }
       out.connect(gain); s.start(start + l.begin); return s; });
   }
   function end() { if (!place) return; const g = gain, s = sounds; g.gain.setTargetAtTime(0, ctx.currentTime, 0.07); setTimeout(() => { s.forEach(x => { try { x.stop(); } catch (e) { /* not started yet */ } }); g.disconnect(); }, 400); box.className = 'off'; place = null; sounds = []; }

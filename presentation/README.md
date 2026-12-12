@@ -10,7 +10,7 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 |---|---|
 | Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.3 s finishes the move quickly |
 | Left arrow, Backspace | back, always silent. A conversation stops at once, and the story waits just before it; the next key plays it again from the beginning |
-| 1 to 9, 0 | jump to stop 1 to 10. With Shift: stop 11 to 20. A stop with a conversation plays it from the beginning |
+| 1 to 9, 0 | jump to stop 1 to 10. With Shift: stop 11 to 20. A stop with a conversation plays it from the beginning. End goes to the last stop |
 | R | play this stop again |
 | M | sound on and off |
 | H | list of all keys. Moving the mouse shows a control bar for two seconds |
@@ -19,7 +19,7 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 ## On stage
 
 - Copy `guardian_story.html` to the pitch laptop and go through the story once. Close other heavy programs.
-- The page plays the call at stops 5, 13 and 15. Turn the sound of the laptop up and try it on the loudspeakers of the hall. All voices run at their normal speed. The phone rings with the same tune in both triangles. The next key press stops the voices, the back key stops them too.
+- The page plays the call at stops 5, 13 and 15 to 18. Turn the sound of the laptop up and try it on the loudspeakers of the hall. All voices run at their normal speed. The phone rings with the same tune in both triangles. The next key press stops the voices, the back key stops them too.
 - If the live demo runs in between: open the page and the demo in two separate Chrome windows, press F11 in each, and change with Alt+Tab. Full screen with `F` ends when another tab comes to the front.
 - The page waits at every stop as long as you want. If something goes wrong, a number key brings you back to the right stop.
 
@@ -31,22 +31,25 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 | 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 2.0 |
 | 3 | The START logo points at today, 2026 | 3.4 |
 | 4 | The line runs to 2036, the first World Direct triangle points at it | 5.7 |
-| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. The phone rings with our ringtone, she takes the call, and the phone shows who is really there. The scammer's first line plays (4.7 seconds, three bubbles), the words pop up as they are spoken, then it is silent | 14.6 |
-| 6 | Back out and back to START, 2026. The first future turns grey | 16.8 |
-| 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 19.2, 21.1, 23.0 |
-| 10 | Today again | 25.4 |
-| 11 | A second line runs to another 2036 and the second triangle | 27.6 |
-| 12 | Inside the second triangle: the same call with the same ringtone, **paused** before it is picked up | 31.8 |
-| 13 | She picks up and hears "Oma, it's Lukas!". Guardian jumps out of the phone, lands on his first words and opens a shield over her. The room has its colours again inside the shield | 35.7 |
-| 14 | The camera leaves the house backwards through the window. The house stands in the Alps, she is still on the phone in the window. The flowchart builds up next to it and already shows the three signs known from the start: fake number, cloned voice, family | 39.1 |
-| 15 | The flowchart runs in time with the call (7.5 seconds, five short sentences): every sign lights up on the word that raises it, the confidence rises from 44 to 96 percent, above 85 Guardian takes over. He talks to Maria (left) and as Maria to the scammer (right), saves the evidence and alerts police, bank and family. "Secrecy" stays dark because the scammer does not ask for it in this call | 48.1 |
-| 16 | Out again, both triangles visible, the first one grey | 49.2 |
-| 17 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 52.3 |
-| 18 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 53.8 |
-| 19 | The letters of his name turn into the parts of the flowchart and fly into his heart. From there his light goes to the houses of a valley, every house gets a shield, and scam calls break at the shields | 60.5 |
-| 20 | Light rises from the houses and from his heart and forms THANK YOU in the sky | 63.2 |
+| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. The phone rings with our ringtone and she takes the call. The scammer speaks as Lukas, Maria believes him ("Oh God, Lukas! What do I do?"), the courier picks up the cash. The notes fly to the scammer: − €20,000. The call takes 10 seconds | 22.1 |
+| 6 | Back out and back to START, 2026. The first future turns grey | 24.3 |
+| 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 26.7, 28.6, 30.5 |
+| 10 | Today again | 32.9 |
+| 11 | A second line runs to another 2036 and the second triangle | 35.1 |
+| 12 | Inside the second triangle: the same call with the same ringtone, **paused** before it is picked up | 39.3 |
+| 13 | She picks up and hears "Oma, it's Lukas!". Guardian jumps out of the phone, lands on his first words and opens a shield over her | 43.2 |
+| 14 | The camera leaves the house backwards through the window. She is still on the phone in the window, and the flowchart builds up next to the house, all signs dark, confidence 0 | 46.6 |
+| 15 | Step 1, who is calling: "Oma, it's Lukas!" The number is fake, the voice is cloned, he says he is family. Confidence 44 percent | 49.6 |
+| 16 | Step 2, what he says: "I crashed the car. I need twenty thousand euros bail, today!" Accident and money light up. Confidence 82 percent, still below the limit of 85 | 53.9 |
+| 17 | Step 3, sure enough: "A courier picks up the cash." Confidence 99 percent, Guardian takes over | 56.3 |
+| 18 | Step 4: he tells Maria that it is a scam and talks to the scammer as Maria, saves the evidence (recording, grey Skoda) and alerts police, bank and family | 63.8 |
+| 19 | Out again, both triangles visible, the first one grey | 64.9 |
+| 20 | The triangles and the green dot move into one place, then open to the right and become the World Direct logo | 68.0 |
+| 21 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 69.5 |
+| 22 | The letters of his name turn into the parts of the flowchart and fly into his heart. From there his light goes to the houses of a valley, every house gets a shield, and scam calls break at the shields | 76.2 |
+| 23 | Light rises from the houses and from his heart and forms THANK YOU in the sky | 78.9 |
 
-All moves together take 63 seconds, the three parts with sound about 26 of them.
+All moves together take 79 seconds, the call parts about 40 of them. At stops 14 to 17 the call waits, so every step can be explained.
 
 The split on the way to stop 11 can be shown in two ways. `CURVED` near the top of `story.js` switches between two soft curves (`true`, how it is now) and two straight lines (`false`). Both start at START, 2026. With `SPLIT` the two curves can run together for a while first, for example `2 * YEAR`.
 

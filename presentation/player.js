@@ -12,7 +12,7 @@
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
     window.addEventListener('unhandledrejection', e => log('ERROR ' + (e.reason && e.reason.stack || e.reason)));
     story.size(w, w * 9 / 16);
-    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'The house from outside': 1.0, 'Guardian protects the valley': 4.0, 'Thank you': 4.5, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
+    const HOLD = { 'Step 1: who is calling': 1.0, 'Step 2: what he says': 1.0, 'Step 3: sure enough, Guardian takes over': 1.0, 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'The house from outside': 1.0, 'Guardian protects the valley': 4.0, 'Thank you': 4.5, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
     const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
     for (const stop of STOPS) {
@@ -37,7 +37,7 @@
   const go = (from, to) => { soft(); CALL.stop(); t = from; goal = to; rate = 1; pressed = performance.now(); story.clock(t, live, true); };
   const play = i => go(i > 0 ? STOPS[i - 1].t : 0, STOPS[i].t), current = () => STOPS.findIndex(s => s.t >= goal - 1e-3);
   const jump = s => CALL.talks(s.t) ? play(STOPS.indexOf(s)) : go(s.t, s.t);                          // a number key plays a conversation from its beginning
-  const back = () => { let i = current() - 1; while (i > 0 && CALL.talks(STOPS[i].t)) i--; if (i >= 0) go(STOPS[i].t, STOPS[i].t); };      // back: always silent; it stops just before a conversation, the next key plays it again
+  const back = () => { let i = current() - 1; while (i > 0 && CALL.talks(STOPS[i].t, true)) i--; if (i >= 0) go(STOPS[i].t, STOPS[i].t); };      // back: always silent; it stops just before a conversation, the next key plays it again
   const replay = () => { const i = current(); if (i >= 0) play(i); };
   const full = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }, keys = document.getElementById('keys'), bar = document.getElementById('bar'), frame = canvas.parentNode, sound = () => { document.getElementById('sound').textContent = CALL.mute() ? 'Sound on' : 'Sound off'; tell(document.getElementById('sound').textContent === 'Sound on' ? 'Sound is off' : 'Sound is on'); };
   const DO = { back: () => back(), next: () => next(), replay, sound, full, keys: () => keys.classList.toggle('on') }; let sleep = 0;

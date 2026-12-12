@@ -17,17 +17,24 @@ arguments = ask.parse_args()
 RATE = 24000
 HEARD = {
     'l03': '0.05-0.40 0.52-0.75 0.78-1.36 1.45-1.52 1.53-1.87 1.90-1.96 1.98-2.42 2.48-2.53 2.54-2.76 2.78-3.14 3.16-3.48 3.50-3.80 3.88-4.15 4.21-4.66',
+    'l06': '0.02-0.19 0.24-0.36 0.62-1.25 1.40-1.84 1.86-2.09 2.09-2.12 2.12-2.25',
     'l07': '0.03-0.05 0.16-0.50 0.57-0.72 0.74-0.84 0.86-0.92 0.93-1.30 1.41-1.72 1.72-1.91 1.93-2.40 2.48-2.75 2.75-2.90 2.90-2.99 2.99-3.32',
     'l10': '0.07-0.55 0.61-0.72 0.75-0.82 0.90-1.27 1.34-1.43 1.46-1.50 1.56-1.95 2.04-2.38 2.41-2.51 2.55-2.93 2.95-3.08 3.08-3.42 3.42-3.49',
     'l18': '0.08-0.24 0.24-0.78 0.80-1.25 1.34-1.49 1.51-1.66 1.68-1.77 1.78-1.98 2.00-2.27',
     'l19': '0.07-0.15 0.20-0.45 0.50-0.95 0.98-1.23 1.33-1.53 1.53-1.77 1.77-1.86 1.86-2.20 2.20-2.51',
 }
 # clip, who speaks, first word used, the words on the screen (| = next bubble, * = important word), pause before the line
-FIRST = [('l03', 'scammer', 0, "Oma, it's *Lukas! | I *crashed the car. | I need *twenty *thousand euros bail, *today!", 0)]
+FIRST = [
+    ('l03', 'scammer', 0, "Oma, it's *Lukas! | I *crashed the car. | I need *twenty *thousand euros bail, *today!", 0),
+    ('l06', 'maria', 0, 'Oh God, *Lukas! What do I do?', 0.35),
+    ('l07', 'scammer', 0, "A *courier picks up the *cash. | *Don't *tell anyone!", 0.35),
+]
 STEP = [('l03', 'scammer', 0, "Oma, it's *Lukas!", 0), ('l10', 'guardian', 0, 'Maria, this is *Guardian.', 0.3)]
-CHART = [
-    ('l07', 'scammer', 0, 'A *courier picks up the *cash.', 0),
-    ('l10', 'guardian', 4, "It's a *scam. | Lukas is *safe.", 0.45),
+CHART = [                                                                # the story stops after each of the first three lines, so every step can be explained
+    ('l03', 'scammer', 0, "Oma, it's *Lukas!", 0.8),
+    ('l03', 'scammer', 3, 'I *crashed the car. | I need *twenty *thousand euros bail, *today!', 1.0),
+    ('l07', 'scammer', 0, 'A *courier picks up the *cash.', 1.0),
+    ('l10', 'guardian', 4, "It's a *scam. | Lukas is *safe.", 1.2),
     ('l18', 'ai', 2, 'And *how will I know him?', 0.45),
     ('l19', 'scammer', 0, 'A *grey *Skoda car.', 0.4),
 ]

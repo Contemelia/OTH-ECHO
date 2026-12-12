@@ -39,7 +39,7 @@ const ENDING = { make(THREE, kit) {
 
   // ---------- part 1: the name turns into the boxes of the flowchart, they fly into his heart in the order of the flow ----------
   const BOXES = ['Fake number', 'Cloned voice', 'Family', 'Courier', 'Money'].map((t, i) => ({ text: [t], x: 316, y: 85 + 25 * i, w: 94, h: 20, color: RED, ink: C.white, grid: [10, 2] }));
-  BOXES.push({ text: ['Confidence', '96 %'], x: 422, y: 110, w: 86, h: 38, color: C.blue, ink: C.white, grid: [6, 3] }, { text: ['Takes over'], x: 422, y: 167, w: 86, h: 24, color: C.lime, ink: C.dark, grid: [6, 2] });
+  BOXES.push({ text: ['Confidence', '99 %'], x: 422, y: 110, w: 86, h: 38, color: C.blue, ink: C.white, grid: [6, 3] }, { text: ['Takes over'], x: 422, y: 167, w: 86, h: 24, color: C.lime, ink: C.dark, grid: [6, 2] });
   const label = (b, k) => b.text.forEach((t, j) => text(t, R(b.x - wide(t, SMALL) / 2), R(b.y - (b.text.length > 1 ? 13 : 5) + 15 * j), b.ink, SMALL, k));
   const card = (x, y, w, h, color) => { w = R(w); h = R(h); const c = Math.min(2, w >> 2, h >> 2), l = R(x - w / 2), o = R(y - h / 2); box(l + c, o, w - 2 * c, h, color); box(l, o + c, w, h - 2 * c, color); };
   BOXES.forEach(b => { g.clearRect(0, 0, W, H); label(b, 1); b.words = document.createElement('canvas'); b.words.width = b.w; b.words.height = b.h; b.words.getContext('2d').drawImage(canvas, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 0, 0, b.w, b.h); });

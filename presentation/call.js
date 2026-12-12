@@ -27,29 +27,32 @@ const CALL = (() => {
     { id: 'first', name: 'first', from: START_OF.scene1 + 2.7, to: END_OF.scene1 + 0.02, zero: START_OF.scene1 + 2.95, stop: END_OF.scene1 },
     { id: 'ring 2', name: 'ring', from: moment('in2', 0.25), to: START_OF.freeze + 0.05, zero: START_OF.scene2, brake: true },
     { id: 'step', name: 'step', from: START_OF.pickup + 0.001, to: END_OF.guard + 0.02, zero: START_OF.pickup + PICK_UP, stop: END_OF.guard },
-    { id: 'chart', name: 'chart', from: START_OF.chart + 0.001, to: END_OF.chart + 0.02, zero: START_OF.chart + 0.25, stop: END_OF.chart },
+    ...[...STEPS.map(s => s.t), END_OF.chart].map((t, i, all) => ({ id: 'chart ' + (i + 1), name: 'chart', from: (i ? all[i - 1] + 0.02 : START_OF.chart) + 0.001, to: t + 0.02, zero: START_OF.chart + 0.25, stop: t, until: t - START_OF.chart - 0.25 })),
   ];
   let late = 0;                                                            // how much later the loudspeaker plays than the computer thinks
-  const time = () => on.over ? 1e3 : ctx.currentTime - start - late;
+  const time = () => on.over ? on.until || 1e3 : Math.min(on.until || 1e3, ctx.currentTime - start - late);
   function begin(p, offset) {
-    end(); on = { ...p, ...sounds[p.name] }; if (p.name !== 'ring') { shown = {}; box.className = p.name; box.innerHTML = ''; } start = ctx.currentTime - offset;
+    end(); on = { ...p, ...sounds[p.name] }; if (p.name !== 'ring' && !(p.name === 'chart' && box.className === 'chart')) { shown = {}; box.className = p.name; box.innerHTML = ''; } start = ctx.currentTime - offset;
     gain = ctx.createGain(); gain.gain.value = p.name === 'ring' ? 0.9 : 1; gain.connect(master); source = ctx.createBufferSource(); source.buffer = on.sound; source.connect(gain);
-    if (p.name === 'ring') { source.loop = true; source.start(0, ((offset % ROUND) + ROUND) % ROUND); } else source.start(Math.max(ctx.currentTime, start), Math.max(0, offset));
+    if (p.name === 'ring') { source.loop = true; source.start(0, ((offset % ROUND) + ROUND) % ROUND); } else source.start(Math.max(ctx.currentTime, start), Math.max(0, offset), p.until ? Math.max(0, p.until - Math.max(0, offset)) : 60);
   }
   function silence(brake) { if (!source) return; const g = gain, s = source, now = ctx.currentTime; source = null; if (brake) s.playbackRate.setTargetAtTime(0.25, now, 0.12); g.gain.setTargetAtTime(0, now, brake ? 0.13 : 0.03); setTimeout(() => { try { s.stop(); } catch (e) { } g.disconnect(); }, brake ? 900 : 250); }
-  function end() { if (!on) return; silence(on.brake && !leaving); if (on.name !== 'ring') box.className = on.name + ' off'; on = null; }
+  function end(next) { if (!on) return; silence(on.brake && !leaving); if (on.name !== 'ring' && !(next && next.name === 'chart' && on.name === 'chart')) box.className = on.name + ' off'; on = null; }
   let leaving = false;
   function follow(t, forward) {
     if (!ctx || !box) return; places = places || plan(); late += (Math.min(0.35, ctx.outputLatency || 0) - late) * 0.1;
     const p = places.find(p => t >= p.from && t <= p.to);
-    if (on && (!p || p.id !== on.id)) end();
+    if (on && (!p || p.id !== on.id)) end(p);
     if (!on && p && forward && ctx.state === 'running') begin(p, t - p.zero);
+    if (!on && p && !forward && p.name === 'chart') { on = { ...p, ...sounds.chart, over: true }; shown = {}; box.className = 'chart'; box.innerHTML = ''; }      // back on a finished step: silent, the conversation so far stays readable
     if (on && on.name !== 'ring') show(time());
   }
-  const SLOT = [1, 0, 2, 3];                                        // next to the flowchart: the place of every line; 0 = at the house, 1 to 3 = on the scammer's side
+  const SLOT = [1, 1, 1, 0, 2, 3];                                        // next to the flowchart: the place of every line; 0 = at the house, 1 to 3 = on the scammer's side
   const size = words => { const n = words.map(w => w[0]).join(' ').length; return n > 32 ? ' two' : n > 26 ? ' long' : ''; };
   function show(now) {
     const chart = on.name === 'chart', heard = on.lines.map((l, n) => ({ l, n })).filter(x => now >= x.l.begin), last = heard[heard.length - 1]; if (!last) return;
+    if (on.name === 'first' && last.n === on.lines.length - 1 && now > last.l.end + 0.45) {      // she believed him: the money flies to the scammer
+      if (shown.one !== 'gone') { shown = { one: 'gone' }; box.innerHTML = '<div class="gone"><b>&minus; &euro;20,000</b><span>Maria gives the cash to the courier</span></div>' + Array.from({ length: 9 }, (_, i) => `<i class="note" style="--d:${(i * 0.11).toFixed(2)}s;--y:${(i * 37) % 23 - 11}"></i>`).join(''); } return; }
     if (!chart && now > last.l.end + (last.n === on.lines.length - 1 ? 1 : 0.4)) { if (box.firstChild) { shown = {}; box.innerHTML = ''; } return; }
     const visible = chart ? Object.values(Object.fromEntries(heard.map(x => [SLOT[x.n], x]))) : [last];      // both conversations stay on the screen next to the flowchart
     visible.forEach(({ l, n }) => {
@@ -65,7 +68,7 @@ const CALL = (() => {
     stop: () => { leaving = true; end(); leaving = false; },                 // at once, for the back key and for jumps
     mute: () => { quiet = !quiet; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); return quiet; },
     story: () => { const s = on && on.name !== 'ring' && !on.over ? on.zero + time() : null; return s === null || s > on.to ? null : s; },      // the pictures follow the voices, so they cannot drift apart
-    talks: stop => { places = places || plan(); return places.some(p => p.stop && Math.abs(p.stop - stop) < 1e-6); },      // does this stop have a conversation?
+    talks: (stop, still) => { places = places || plan(); return places.some(p => p.stop && Math.abs(p.stop - stop) < 1e-6 && !(still && p.name === 'chart')); },      // does this stop have a conversation?
     // a second key press while somebody talks: silence, and the last picture of this part; next to the flowchart the conversation stays readable
     finish: () => { if (!on) return false; if (on.name === 'chart') { silence(); on.over = true; } else end(); return true; },
     level: () => on && !on.over ? on.level[Math.floor(time() * 50)] || 0 : 0,

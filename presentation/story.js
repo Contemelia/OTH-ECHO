@@ -4,7 +4,7 @@
 
 // ---------- what happens when (seconds; a name in third place = the story waits here for the next key press) ----------
 const PICK_UP = 0.45, JUMP = 1.15;                                        // she needs 0.45 s to lift the phone to her ear; Guardian lands 1.15 s after he starts to jump
-const FIRST = typeof VOICES === 'undefined' ? 5 : 3.1 + VOICES.first.lines[VOICES.first.lines.length - 1].end;
+const FIRST = typeof VOICES === 'undefined' ? 5 : 5.0 + VOICES.first.lines[VOICES.first.lines.length - 1].end;
 const SCAMMER = typeof VOICES === 'undefined' ? 5 : Math.round((PICK_UP + VOICES.step.lines.find(l => l.who === 'guardian').begin - JUMP) * 100) / 100, CHART = typeof VOICES === 'undefined' ? 9 : 1.75 + VOICES.chart.lines[VOICES.chart.lines.length - 1].end;      // so he lands on his first words
 const BEATS = [
   ['build', 0.8, 'OTH-ECHO'],
@@ -24,6 +24,10 @@ const BEATS = [
 const START_OF = {}, END_OF = {}, STOPS = [], moment = (name, k) => lerp(START_OF[name], END_OF[name], k);      // moment: story time at a share k of a beat
 let total = 0;
 BEATS.forEach(([name, seconds, stop]) => { START_OF[name] = total; total += seconds; END_OF[name] = total; if (stop) STOPS.push({ t: total, name: stop }); });
+
+// next to the flowchart the same call stops after every step of the detection, so each step can be explained
+const STEPS = typeof VOICES === 'undefined' ? [] : ['Step 1: who is calling', 'Step 2: what he says', 'Step 3: sure enough, Guardian takes over'].map((name, n) => ({ name, t: START_OF.chart + 0.25 + VOICES.chart.lines[n].end + 0.55 }));
+STOPS.push(...STEPS); STOPS.sort((a, b) => a.t - b.t);
 
 // ---------- small maths ----------
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;

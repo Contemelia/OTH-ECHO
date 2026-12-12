@@ -72,3 +72,11 @@ If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` t
 Colours are World Direct's own: `#6EA1CF`, `#006EAD`, `#003A5D`, green `#AFCA0B`. Their font is Titillium Web. Green is only used for the answer button, because that button becomes the green dot in their logo and later the light of the agent.
 
 `three.min.js` is three.js (MIT licence). Titillium Web is under the SIL Open Font License, see `fonts/OFL.txt`. The logos belong to InnValley, START Innsbruck and World Direct.
+
+## The call and the system side by side: `flow.html`
+
+A second page for the demo part of the pitch. Left: the takeover call from `script_triangle_2.md`, line by line. Right: the system inside the network as a flow (call core, speech to text, scam detector with risk and tactics, policy engine, takeover agent, its tools), lighting up as each line is said. Same orb, colours and font as the logo story.
+
+**Open it:** double-click `flow.html`. Keys: right arrow, space or click = next line · left arrow = back · **A** = play everything on its own · Home = start · F = full screen.
+
+**Sound:** put one mp3 per line into `flow-audio/` (`01.mp3`, `02.mp3`, …). The list of files and lines is in [flow-audio/README.md](flow-audio/README.md). Lines without a file show for a set time. Lines, timings and what lights up are in `flow-cues.js`.

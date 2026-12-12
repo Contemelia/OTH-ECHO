@@ -33,6 +33,7 @@ body { display: grid; place-items: center; }
 #say .edge, #say p { clip-path: polygon(0 calc(4 * var(--p)), calc(2 * var(--p)) calc(4 * var(--p)), calc(2 * var(--p)) calc(2 * var(--p)), calc(4 * var(--p)) calc(2 * var(--p)), calc(4 * var(--p)) 0, calc(100% - 4 * var(--p)) 0, calc(100% - 4 * var(--p)) calc(2 * var(--p)), calc(100% - 2 * var(--p)) calc(2 * var(--p)), calc(100% - 2 * var(--p)) calc(4 * var(--p)), 100% calc(4 * var(--p)), 100% calc(100% - 4 * var(--p)), calc(100% - 2 * var(--p)) calc(100% - 4 * var(--p)), calc(100% - 2 * var(--p)) calc(100% - 2 * var(--p)), calc(100% - 4 * var(--p)) calc(100% - 2 * var(--p)), calc(100% - 4 * var(--p)) 100%, calc(4 * var(--p)) 100%, calc(4 * var(--p)) calc(100% - 2 * var(--p)), calc(2 * var(--p)) calc(100% - 2 * var(--p)), calc(2 * var(--p)) calc(100% - 4 * var(--p)), 0 calc(100% - 4 * var(--p))); }
 #say .edge { background: var(--c); padding: calc(2 * var(--p)); }
 #say p { margin: 0; padding: calc(5 * var(--p)) calc(10 * var(--p)) calc(7 * var(--p)); background: #001f33; color: var(--ink); font-size: calc(21 * var(--p)); font-weight: 700; }
+#say .long { max-width: none; } #say .long p { font-size: calc(19 * var(--p)); white-space: nowrap; }      /* a long phrase stays on one line */
 #say span { display: inline-block; opacity: 0; transform: scale(.2) translateY(60%); }
 #say span.on { opacity: 1; transform: none; animation: say-word .18s cubic-bezier(.2, 1.7, .4, 1); }
 #say span.key { color: var(--c); } #say span.key.on { animation: say-key .26s ease-out; }
@@ -1658,7 +1659,7 @@ const CALL = (() => {
     visible.forEach(({ l, n }) => {
       const part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part, slot = chart ? 'slot' + SLOT[n] : 'one'; if (shown[slot] === key) return;
       const same = (shown[slot] || '').startsWith(n + '/'), old = box.querySelector('.' + slot), b = document.createElement('div'); shown[slot] = key; if (old) old.remove();
-      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
+      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}${!chart && l.parts[part].map(w => w[0]).join(' ').length > 26 ? ' long' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
       l.parts[part].forEach(([word, at, important]) => { const w = document.createElement('span'); w.textContent = word; w.dataset.at = at; if (important) w.className = 'key'; b.querySelector('p').append(w, ' '); }); box.append(b);
     });
     box.querySelectorAll('span:not(.on)').forEach(w => { if (now >= +w.dataset.at - 0.02) w.classList.add('on'); });

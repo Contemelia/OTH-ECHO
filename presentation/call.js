@@ -44,7 +44,7 @@ const CALL = (() => {
     visible.forEach(({ l, n }) => {
       const part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part, slot = chart ? 'slot' + SLOT[n] : 'one'; if (shown[slot] === key) return;
       const same = (shown[slot] || '').startsWith(n + '/'), old = box.querySelector('.' + slot), b = document.createElement('div'); shown[slot] = key; if (old) old.remove();
-      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
+      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}${!chart && l.parts[part].map(w => w[0]).join(' ').length > 26 ? ' long' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
       l.parts[part].forEach(([word, at, important]) => { const w = document.createElement('span'); w.textContent = word; w.dataset.at = at; if (important) w.className = 'key'; b.querySelector('p').append(w, ' '); }); box.append(b);
     });
     box.querySelectorAll('span:not(.on)').forEach(w => { if (now >= +w.dataset.at - 0.02) w.classList.add('on'); });

@@ -1654,6 +1654,7 @@ const VOICES = {"first": {"lines": [{"who": "scammer", "begin": 0.03, "end": 4.6
 const CALL = (() => {
   const WHO = { scammer: "Scammer, with Lukas's cloned voice", maria: 'Maria', guardian: 'Guardian, only Maria hears this', ai: "Guardian, in Maria's voice" };
   const SHORT = { scammer: 'Scammer', maria: 'Maria', guardian: 'Guardian to Maria', ai: 'Guardian as Maria' };
+  const GONE = '<div class="gone"><b>&minus; &euro;20,000</b><span>Maria gives the cash to the courier</span></div>' + Array.from({ length: 9 }, (_, i) => `<i class="note" style="--d:${(i * 0.11).toFixed(2)}s;--y:${(i * 37) % 23 - 11}"></i>`).join('');      // nine notes fly from Maria to the scammer
   let master = null, quiet = false, ctx = null, box = null, on = null, source = null, gain = null, start = 0, shown = {}, places = null; const sounds = {};
   async function ready(frame) {
     if (typeof VOICES === 'undefined') return;
@@ -1665,7 +1666,7 @@ const CALL = (() => {
       sounds[name] = { sound, level, lines: v.lines };
     }));
     // every bubble is drawn once while the page loads, almost invisible, so the first real one appears without a stall
-    box.style.transition = 'none'; box.style.opacity = 0.01; box.innerHTML = Object.keys(WHO).map(who => `<div class="bubble ${who}"><b class="who">${WHO[who]}</b><div class="edge"><p><span class="on">Oma, it's me!</span> <span class="on key">Guardian?</span></p></div><i class="tail"></i></div>`).join('');
+    box.style.transition = 'none'; box.style.opacity = 0.01; box.innerHTML = Object.keys(WHO).map(who => `<div class="bubble ${who}"><b class="who">${WHO[who]}</b><div class="edge"><p><span class="on">Oma, it's me!</span> <span class="on key">Guardian?</span></p></div><i class="tail"></i></div>`).join('') + GONE;
     await Promise.race([new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 120)))), new Promise(done => setTimeout(done, 600))]);
     box.innerHTML = ''; box.className = 'off'; box.style.opacity = ''; box.offsetWidth; box.style.transition = '';
   }
@@ -1701,7 +1702,7 @@ const CALL = (() => {
   function show(now) {
     const chart = on.name === 'chart', heard = on.lines.map((l, n) => ({ l, n })).filter(x => now >= x.l.begin), last = heard[heard.length - 1]; if (!last) return;
     if (on.name === 'first' && last.n === on.lines.length - 1 && now > last.l.end + 0.45) {      // she believed him: the money flies to the scammer
-      if (shown.one !== 'gone') { shown = { one: 'gone' }; box.innerHTML = '<div class="gone"><b>&minus; &euro;20,000</b><span>Maria gives the cash to the courier</span></div>' + Array.from({ length: 9 }, (_, i) => `<i class="note" style="--d:${(i * 0.11).toFixed(2)}s;--y:${(i * 37) % 23 - 11}"></i>`).join(''); } return; }
+      if (shown.one !== 'gone') { shown = { one: 'gone' }; box.innerHTML = GONE; } return; }
     if (!chart && now > last.l.end + (last.n === on.lines.length - 1 ? 1 : 0.4)) { if (box.firstChild) { shown = {}; box.innerHTML = ''; } return; }
     const visible = chart ? Object.values(Object.fromEntries(heard.map(x => [SLOT[x.n], x]))) : [last];      // both conversations stay on the screen next to the flowchart
     visible.forEach(({ l, n }) => {

@@ -4,7 +4,17 @@ A scam call is detected live. The network moves Maria to a safe channel, and an 
 
 How it maps to the full 2036 system: see [../docs/architecture.md](../docs/architecture.md), part 4.
 
-## Run it (5 minutes)
+## Teammates: run the shared demo (2 minutes)
+
+The agent and voices already exist on Marshall's ElevenLabs account. You only need the shared settings file.
+
+1. `git pull` on `development`.
+2. Get `guardian-team.env` from Marshall (sent privately, never committed) and save it as `.env` in the repo root.
+3. `node poc/server.mjs`, then open http://localhost:5173 in Chrome.
+
+Do not run `setup-agent.mjs` unless you mean to change the shared agent.
+
+## Run it from scratch on your own account (5 minutes)
 
 Needs Node 18 or newer. No `npm install`.
 

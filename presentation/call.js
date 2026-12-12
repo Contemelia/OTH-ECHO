@@ -27,7 +27,7 @@ const CALL = (() => {
     const parts = line.text.split('|').map(p => p.trim().split(' ')), words = parts.flat(), weight = words.map(w => w.replace(/[^\p{L}]/gu, '').length + 1.6), sum = weight.reduce((a, b) => a + b, 0);
     let q = 0, i = 0, heard = 0; const at = words.map((w, n) => { const goal = q / sum * all; while (i < on.length - 1 && (heard < goal || !on[i])) { heard += on[i]; i++; } q += weight[n]; return i * 0.02; });
     let peak = 0; for (let j = 0; j < d.length; j++) peak = Math.max(peak, Math.abs(d[j]));
-    return { level: level.map(v => v / top), at, parts, loud: 0.8 / peak };      // every voice equally loud, none distorted
+    return { level: level.map(v => v / top), at, parts, loud: 0.74 / peak };      // every voice equally loud, none distorted
   }
   async function ready(frame) {
     if (typeof VOICES === 'undefined') return;

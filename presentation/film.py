@@ -18,7 +18,6 @@ ask.add_argument('out', type = pathlib.Path)
 ask.add_argument('--at')
 ask.add_argument('--fps', default = '30')
 ask.add_argument('--width', default = '1920')
-ask.add_argument('--note', default = '0')
 ask.add_argument('--ffmpeg')
 arguments = ask.parse_args()
 place = arguments.out if arguments.at else arguments.out / 'frames'
@@ -68,7 +67,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 server = Server(('127.0.0.1', 0), Desk)
 threading.Thread(target = server.serve_forever, daemon = True).start()
-query = f'render=1&fps={arguments.fps}&w={arguments.width}&note={arguments.note}' + (f'&at={arguments.at}' if arguments.at else '')
+query = f'render=1&fps={arguments.fps}&w={arguments.width}' + (f'&at={arguments.at}' if arguments.at else '')
 with tempfile.TemporaryDirectory(ignore_cleanup_errors = True) as profile:
     chrome = subprocess.Popen(['C:/Program Files/Google/Chrome/Application/chrome.exe', '--headless=new', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--mute-audio', '--no-first-run',
         '--window-size=1920,1080', f'--user-data-dir={profile}', f'http://127.0.0.1:{server.server_port}/index.html?{query}'], stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL)

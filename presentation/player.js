@@ -1,18 +1,17 @@
 'use strict';
-// Plays the story: right arrow / space / click = on, left arrow = back, number keys = jump, F = full screen.
+// Plays the story: right arrow / space / click = on, left arrow = back, number keys = jump (with Shift: stop 11 and more), F = full screen.
 (async () => {
   const ask = new URLSearchParams(location.search), canvas = document.getElementById('stage'), hint = document.getElementById('hint'), veil = document.getElementById('veil');
   await Promise.allSettled([...document.fonts].map(f => f.load()));
-  const kit = { SPRITES, font: 'Titillium Web', colors: { light: COLOR.light, blue: COLOR.blue, dark: COLOR.dark, lime: COLOR.lime } };
-  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), cells: INNVALLEY, outlines: OUTLINES });
-  if (ask.has('note')) ['without', 'with'].forEach(k => { const n = story.inside[k].scene.userData.note; if (n) n.visible = ask.get('note') !== '0'; });
+  const kit = { font: 'Titillium Web', colors: { light: COLOR.light, blue: COLOR.blue, dark: COLOR.dark, lime: COLOR.lime } };
+  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), pixels: (T, r) => INSIDE.pixels(T, r), news: T => NEWS.make(T, kit), agent: (T, k) => AGENT.make(T, k), cells: OTH_ECHO, outlines: OUTLINES });
 
   // ---------- film: every picture is sent to the small local server ----------
   if (ask.has('render')) {
     const fps = +(ask.get('fps') || 30), w = +(ask.get('w') || 1920), only = ask.get('at'), log = m => fetch('/log', { method: 'POST', body: String(m) });
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
     story.size(w, w * 9 / 16);
-    const HOLD = { 'InnValley logo': 1.3, 'Small timeline': 0.6, 'START points at today': 1.4, '2036, first triangle': 0.7, 'Inside: without our solution': 1.0, 'Back at START': 0.9, '2036, second triangle': 0.8, 'Inside: paused before the pick-up': 2.2, 'Both triangles, the first one grey': 1.3, 'World Direct logo': 3.5 };
+    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 2.0, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 3.5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
     const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
     for (const stop of STOPS) {
@@ -40,11 +39,9 @@
     if (e.repeat) return; const k = e.key; away = false;
     if (['ArrowRight', ' ', 'Enter', 'PageDown', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
     else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); back(); }
-    else if (k >= '1' && k <= '9' && STOPS[+k - 1]) jump(STOPS[+k - 1]);
-    else if (k === '0' && STOPS[9]) jump(STOPS[9]);
+    else if (/^(Digit|Numpad)\d$/.test(e.code)) { const s = STOPS[(+e.code.slice(-1) || 10) - 1 + (e.shiftKey ? 10 : 0)]; if (s) jump(s); }      // 1 to 9 and 0 = stop 1 to 10, with Shift = stop 11 and more
     else if (k === 'Home') { t = 0; goal = STOPS[0].t; rate = 1; story.clock(t, live, true); }
     else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-    else if (k === 'n' || k === 'N') ['without', 'with'].forEach(s => { const m = story.inside[s].scene.userData.note; if (m) m.visible = !m.visible; });
   });
   addEventListener('blur', () => { away = true; });                          // the click that brings this window back does not move the story
   canvas.addEventListener('click', () => { if (away) away = false; else next(); }); veil.style.pointerEvents = 'none'; addEventListener('resize', fit); fit();

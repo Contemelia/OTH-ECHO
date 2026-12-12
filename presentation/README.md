@@ -1,6 +1,6 @@
 # Presentation: the logo story
 
-A moving 3D page for the pitch. It starts with the InnValley logo, turns into a timeline with START at 2026, shows two possible futures inside the two triangles of World Direct, and ends with the World Direct logo.
+A moving 3D page for the pitch. Our name OTH-ECHO, written like the InnValley logo, turns into a timeline with START at 2026. The line runs to 2036, where a scam call happens inside the first World Direct triangle. Then it goes back to today, into the past with three news reports, and on to a second 2036 with Guardian. Both triangles merge into the World Direct logo, and the logo becomes our agent.
 
 **Open it:** double-click `index.html` (Chrome or Edge, no internet needed). Full screen: `F`.
 
@@ -8,9 +8,8 @@ A moving 3D page for the pitch. It starts with the InnValley logo, turns into a 
 |---|---|
 | Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.7 s finishes the move quickly |
 | Left arrow | one stop back |
-| 1 to 9, 0 | jump to a stop |
+| 1 to 9, 0 | jump to stop 1 to 10. With Shift: 1 to 5 jump to stop 11 to 15 |
 | Home | start again |
-| N | show or hide the small "stand-in" note inside the triangles (hidden at the start) |
 
 ## On stage
 
@@ -21,26 +20,29 @@ A moving 3D page for the pitch. It starts with the InnValley logo, turns into a 
 
 ## What happens
 
-| Stop | Picture |
-|---|---|
-| 1 | InnValley logo |
-| 2 | The letters fall into a small timeline, the angle brackets point in both directions |
-| 3 | The START logo points at today, 2026 |
-| 4 | The line runs to 2036, the first World Direct triangle points at it |
-| 5 | Inside the first triangle: a scam call **without** our solution |
-| 6 | Back out and back to START, 2026. The first future turns grey |
-| 7 | A second line runs to 2036 and the second triangle |
-| 8 | Inside the second triangle: the same call, **paused** before it is picked up |
-| 9 | Out again, both triangles visible, the first one grey |
-| 0 | Everything moves to the middle and becomes the World Direct logo |
+| Stop | Picture | Story time |
+|---|---|---|
+| 1 | `<OTH>` `<\ECHO>` in the look of the InnValley logo | 1.4 |
+| 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 3.8 |
+| 3 | The START logo points at today, 2026 | 6.4 |
+| 4 | The line runs to 2036, the first World Direct triangle points at it | 10.95 |
+| 5 | Inside the first triangle: a living room, a scam call **without** Guardian | 17.95 |
+| 6 | Back out and back to START, 2026. The first future turns grey | 22.05 |
+| 7, 8, 9 | Into the past: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 24.45, 26.35, 28.25 |
+| 10 | Today again | 30.65 |
+| 11 | A second line runs to another 2036 and the second triangle | 34.7 |
+| 12 | Inside the second triangle: the same call, **paused** before it is picked up | 39.8 |
+| 13 | Out again, both triangles visible, the first one grey | 41.7 |
+| 14 | The triangles move together from above and below and become the World Direct logo | 47.8 |
+| 15 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 50.8 |
 
-The moves alone take about 30 seconds, the two scenes inside the triangles 5 and 3 seconds. Both scenes are stand-ins until the scripts are built in.
+The moves alone take about 43 seconds, the two scenes inside the triangles 5 and 3 seconds. Both scenes are stand-ins until the scripts are built in.
 
-The split at stop 7 exists in two versions. `CURVED` near the top of `story.js` switches between two straight lines (`false`) and two soft curves (`true`). Both start at START, 2026. With `SPLIT` the two curves can run together for a while first, for example `2 * YEAR`.
+The split on the way to stop 11 can be shown in two ways. `CURVED` near the top of `story.js` switches between two soft curves (`true`, how it is now) and two straight lines (`false`). Both start at START, 2026. With `SPLIT` the two curves can run together for a while first, for example `2 * YEAR`.
 
 ## What is still open
 
-Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the two triangles are in [script_triangle_1.md](script_triangle_1.md) and [script_triangle_2.md](script_triangle_2.md), numbers and cases with sources in [facts.md](facts.md), and the live demo in [poc](../poc/README.md). The demo can start at stop 8, while the call is paused.
+Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the two triangles are in [script_triangle_1.md](script_triangle_1.md) and [script_triangle_2.md](script_triangle_2.md), numbers and cases with sources in [facts.md](facts.md), and the live demo in [poc](../poc/README.md). The demo can start at stop 12, while the call is paused.
 
 ## How to change the scenes inside the triangles
 
@@ -49,21 +51,24 @@ Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the
 - `t` is the time in the scene. It runs from about -2 (the phone already rings while we fly in) to `length`.
 - `live` is the same clock, but it keeps running while the story waits at the stop. Use it for breathing, blinking and the call time.
 - `frozen` goes from 0 to 1 at the pause (only in `with`).
-- It returns `phase`, 0 to 1: where the light behind is in its ring. 0 = no ring.
+- `scene` and `camera` are the living room. It is drawn small (270 lines) and shown with fine pixels.
+- `front` and `frontCamera` are the big phone in front of it, in full resolution.
 
-If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` too (`scene1`, `scene2`). Everything after it moves along. The light behind the first scene turns red between second 2.5 and 3.6, because she picks up at 2.6; that is the line with `L.danger` in `story.js`.
+If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` too (`scene1`, `scene2`). Everything after it moves along. In the first scene she picks up at 2.6, and between 2.6 and 3.8 the room gets darker and red.
 
 ## Files
 
 | File | What is in it |
 |---|---|
 | `story.js` | Everything that moves outside the triangles. The list `BEATS` at the top holds all times in seconds |
-| `inside.js` | The two scenes inside the triangles. This is the file to change when the scripts are there |
+| `inside.js` | The two scenes inside the triangles: living room, woman, phone. This is the file to change when the scripts are there |
+| `news.js` | The three news cards in the past. Their words come from [facts.md](facts.md) |
+| `agent.js` | The agent made from the parts of the World Direct logo. `update(k, live, talk, alpha)`: `k` 0 = logo, 1 = agent, `talk` 1 = it speaks |
 | `orb.js` | The glowing moving background and its colours (`LOOKS`) |
 | `player.js` | Keys and film export |
-| `shapes.js`, `sprites.js` | Exact logo shapes, pixel figures |
+| `shapes.js` | Exact logo shapes and our name in squares |
 | `film.py` | Makes pictures or an mp4: `python film.py out --at 6.1,10.6` or `python film.py out --ffmpeg ffmpeg`. Needs Windows, Chrome and Python 3.10 or newer. The folder `out` is not pushed |
 
-Colours are World Direct's own: `#6EA1CF`, `#006EAD`, `#003A5D`, green `#AFCA0B`. Their font is Titillium Web. Green is only used for the answer button, because that button becomes the green dot in their logo.
+Colours are World Direct's own: `#6EA1CF`, `#006EAD`, `#003A5D`, green `#AFCA0B`. Their font is Titillium Web. Green is only used for the answer button, because that button becomes the green dot in their logo and later the light of the agent.
 
 `three.min.js` is three.js (MIT licence). Titillium Web is under the SIL Open Font License, see `fonts/OFL.txt`. The logos belong to InnValley, START Innsbruck and World Direct.

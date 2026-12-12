@@ -4,21 +4,22 @@
 
 // ---------- what happens when (seconds; a name in third place = the story waits here for the next key press) ----------
 const PICK_UP = 0.45, JUMP = 1.15;                                        // she needs 0.45 s to lift the phone to her ear; Guardian lands 1.15 s after he starts to jump
-const SCAMMER = typeof VOICES === 'undefined' ? 5 : Math.round((PICK_UP + VOICES.step.lines.find(l => l.who === 'guardian').begin - JUMP) * 100) / 100, CHART = typeof VOICES === 'undefined' ? 9 : 0.45 + VOICES.chart.lines[VOICES.chart.lines.length - 1].end;      // so he lands on his first words
+const FIRST = typeof VOICES === 'undefined' ? 5 : 3.1 + VOICES.first.lines[VOICES.first.lines.length - 1].end;
+const SCAMMER = typeof VOICES === 'undefined' ? 5 : Math.round((PICK_UP + VOICES.step.lines.find(l => l.who === 'guardian').begin - JUMP) * 100) / 100, CHART = typeof VOICES === 'undefined' ? 9 : 1.75 + VOICES.chart.lines[VOICES.chart.lines.length - 1].end;      // so he lands on his first words
 const BEATS = [
   ['build', 0.8, 'OTH-ECHO'],
   ['fall', 1.2, 'Small timeline'],
   ['turn', 0.6], ['disc', 0.35], ['words', 0.45, 'START points at today'],
   ['run', 1.6], ['tri1', 0.7, '2036, first triangle'],
-  ['in1', 1.1], ['scene1', 5.0, 'Inside: without our solution'],
+  ['in1', 1.1], ['scene1', FIRST, 'Inside: without our solution'],
   ['out1', 0.95], ['back', 1.25, 'Back at START'],
   ['past1', 2.4, 'Past: October 2026'], ['past2', 1.9, 'Past: November 2025'], ['past3', 1.9, 'Past: 2025 in numbers'], ['home', 2.4, 'Today again'],
   ['fork', 1.5], ['tri2', 0.7, '2036, second triangle'],
-  ['in2', 1.1], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'], ['pickup', SCAMMER], ['guard', 2.4, 'Inside: Guardian steps in'],
-  ['leave', 2.6, 'The house from outside'], ['chart', CHART, 'How Guardian works'],
+  ['in2', 1.1], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'], ['pickup', SCAMMER], ['guard', 2.9, 'Inside: Guardian steps in'],
+  ['leave', 3.4, 'The house from outside'], ['chart', CHART, 'How Guardian works'],
   ['out2', 1.05, 'Both triangles, the first one grey'],
   ['reel', 0.55], ['land', 1.0], ['dee', 0.65], ['name', 0.9, 'World Direct logo'],
-  ['agent', 1.5, 'The agent'], ['open', 0.6], ['mind', 4.2, 'Guardian protects the valley'],
+  ['agent', 1.5, 'The agent'], ['open', 3.45], ['glide', 1.5], ['mind', 1.75, 'Guardian protects the valley'], ['thanks', 2.7, 'Thank you'],
 ];
 const START_OF = {}, END_OF = {}, STOPS = [], moment = (name, k) => lerp(START_OF[name], END_OF[name], k);      // moment: story time at a share k of a beat
 let total = 0;
@@ -285,10 +286,11 @@ function makeStory(canvas, parts) {
   const sparkMesh = marks(150, 'sparks'), sparks = [...Array(150)].map((_, i) => { const r = random(100 + i), leg = i < 60 ? 'run' : i < 110 ? 'fork' : 'past' + (1 + i % 3); return { leg, k: 0.1 + 0.62 * r(), life: (0.45 + 0.5 * r()) * (i < 110 ? 0.6 : 1), back: 3 + 9 * r(), side: (r() - 0.5) * 2, size: 0.2 + 0.34 * r() }; });
   const news = parts.news ? parts.news(THREE) : []; news.forEach((c, i) => { c.group.position.set(PAST[i], 3.4, 0.4); scene.add(c.group); });
   const NAME = { G: '.###.#...##....#....#.####...##...#.###.', U: '#...##...##...##...##...##...##...#.###.', A: '.###.#...##...##...#######...##...##...#', R: '####.#...##...##...#####.#.#..#..#.#...#', D: '####.#...##...##...##...##...##...#####.', I: '###.#..#..#..#..#..#.###', N: '#...###..###..##.#.##.#.##..###..###...#' }, nameCells = []; let nameWide = 0;
-  [...'GUARDIAN'].forEach((g, i) => { const w = NAME[g].length / 8; [...NAME[g]].forEach((c, j) => { if (c === '#') nameCells.push([nameWide + j % w + 0.5, 7.5 - Math.floor(j / w), i]); }); nameWide += w + 1.564; }); nameWide -= 1.564;
+  [...'GUARDIAN'].forEach((g, i) => { const w = NAME[g].length / 8; [...NAME[g]].forEach((c, j) => { if (c === '#') nameCells.push([nameWide + j % w + 0.5, 7.5 - Math.floor(j / w), i]); }); nameWide += w + 1.5; }); nameWide -= 1.5;
   const nameMesh = add(new THREE.InstancedMesh(box, solid(COLOR.dark), nameCells.length)); nameMesh.frustumCulled = false;
   const agent = parts.agent ? parts.agent(THREE, { COLOR, OUTLINES: parts.outlines, wx, wy, K, CY: FY }) : null; const stage = new THREE.Scene(), agentPixels = agent ? AGENT.pixels(THREE, renderer) : null; if (agent) stage.add(agent.group);
-  const mind = parts.mind ? parts.mind(THREE, { COLOR, x0: wx(112.8) + 24 - 54, y0: FY + 3 - 30.375, width: 108, height: 60.75 }) : null;
+  const nameAt = { cells: nameCells, cell: 0.9, x: wx(112.8) + 24 + Math.round((26.5 - nameWide * 0.45) / 0.225) * 0.225, y: FY + 3 - 3.6, view: { x: wx(112.8) + 24, y: FY + 3, w: 108 } };      // on whole small pixels, the ending takes the letters over from here
+  const mind = parts.mind ? parts.mind(THREE, { COLOR, name: nameAt }) : null;
   const pixels = parts.pixels ? parts.pixels(THREE, renderer) : null;
   function rod(mesh, x0, x1, angle, color, thick = THICK, alpha = 1, z = 0, depth = 1) {                 // a straight piece of line that starts at today
     const len = Math.max(0, x1 - x0), mid = (x0 + x1) / 2; mesh.scale.set(Math.max(len, 1e-3), thick, depth); mesh.position.set(mid * Math.cos(angle), mid * Math.sin(angle), z); mesh.rotation.set(0, 0, angle); paint(mesh, color, len > 0.01 ? alpha : 0);
@@ -334,12 +336,12 @@ function makeStory(canvas, parts) {
   // ---------- camera: where the picture looks at the end of each part ----------
   const POSE = {
     logo: { x: 0, y: 0, w: 78 }, small: { x: 0, y: -0.5, w: 80 }, start: { x: 17.6, y: -9.6, w: 122 }, back: { x: 34, y: -3, w: 140 }, future: { x: FUTURE - 7, y: 6.5, w: 74 }, wide: { x: FUTURE * 0.41, y: 5.5, w: 150 },
-    mark: { x: wx(73.2), y: FY, w: 88 }, full: { x: wx(290.45), y: wy(58.7), w: 188 }, agent: { x: wx(112.8) + 24, y: FY + 3, w: 108 }, mind: { x: wx(112.8) + 51.5, y: FY + 3, w: 150 },
+    mark: { x: wx(73.2), y: FY, w: 88 }, full: { x: wx(290.45), y: wy(58.7), w: 188 }, agent: { x: wx(112.8) + 24, y: FY + 3, w: 108 }, mind: { x: wx(112.8) + 44, y: FY + 3, w: 160 },
   };
   const MOVES = [                                                           // from the start of one beat to the end of another: pose, then extra turn, tilt and zoom on the way
     ['build', 'build', POSE.logo], ['fall', 'fall', POSE.small, -14, 10, 0], ['turn', 'words', POSE.start, 10, 3, 0], ['run', 'run', POSE.future, -34, 8, -0.1], ['tri1', 'tri1', POSE.future, 0, 0, 0],
     ['back', 'back', POSE.back, 26, 7, 0.15], ['past1', 'past1', { x: PAST[0], y: 9.1, w: 61 }, 24, 5, 0.1], ['past2', 'past2', { x: PAST[1], y: 9.1, w: 61 }, 16, 4, 0.12], ['past3', 'past3', { x: PAST[2], y: 9.1, w: 61 }, 16, 4, 0.12], ['home', 'home', POSE.back, -26, 6, 0.1],
-    ['fork', 'fork', POSE.wide, -20, 6, -0.15], ['reel', 'reel', { x: POSE.mark.x, y: 8.5, w: 142 }, 0, 0, 0], ['land', 'land', POSE.mark, 0, 0, 0], ['name', 'name', POSE.full, 0, 0, 0], ['agent', 'agent', POSE.agent, 0, 0, 0], ['mind', 'mind', POSE.mind, 0, 0, 0],
+    ['fork', 'fork', POSE.wide, -20, 6, -0.15], ['reel', 'reel', { x: POSE.mark.x, y: 8.5, w: 142 }, 0, 0, 0], ['land', 'land', POSE.mark, 0, 0, 0], ['name', 'name', POSE.full, 0, 0, 0], ['agent', 'agent', POSE.agent, 0, 0, 0], ['glide', 'glide', POSE.mind, 0, 0, 0],
   ];
   const focusOf = tri => ({ x: tri.x, y: tri.y + TRIANGLE.H * 0.78, w: 2 * TRIANGLE.W / 1.8 });        // the spot where a 16:9 picture fits into the triangle
   function view(t, u, A, B) {
@@ -535,11 +537,11 @@ function makeStory(canvas, parts) {
     frame(E1, R1.mesh, u.tri1 > 0 ? ease(part(u.tri1, 0.82, 1)) : 0, new THREE.Color(COLOR.white).lerp(new THREE.Color(COLOR.greyEdge), greyed * (1 - returned)), ease(part(flyA, 0.12, 0.5)));
     frame(E2, R2.mesh, u.tri2 > 0 ? ease(part(u.tri2, 0.82, 1)) : 0, COLOR.white, ease(part(flyB, 0.12, 0.5)), lerp(1.05, 0.62, ease(u.in2) - ease(u.out2)));
     official.forEach((m, i) => paint(m, [COLOR.dark, COLOR.light, COLOR.blue, COLOR.dark][i], on * part(u.name, 0.82, 0.9)));
-    if (agent) { agent.group.visible = u.agent > 0; agent.heartAlpha = 1 - part(u.mind, 0.04, 0.06); if (u.agent > 0) agent.update(part(u.agent, 0.08, 0.95), Math.max(0, live - at0.agent) + 0.9 * part(u.agent, 0.3, 1), 0, 1, part(u.open, 0.12, 0.85)); }
-    nameMesh.visible = u.agent > 0.5;
+    if (agent) { agent.group.visible = u.agent > 0; agent.smile = part(u.thanks, 0.12, 0.22); agent.wave = u.thanks > 0 ? 2.45 + 2.55 * u.thanks : 0; if (u.agent > 0) agent.update(part(u.agent, 0.08, 0.95), Math.max(0, live - at0.agent) + 0.9 * part(u.agent, 0.3, 1), 0, 1, part(u.open, 0.51, 0.71)); }
+    nameMesh.visible = u.agent > 0.5 && u.open <= 0;
     if (nameMesh.visible) {
-      const cell = 0.9, x0 = wx(112.8) + 50.5 - nameWide * cell / 2, y0 = FY + 3 - 4 * cell;
-      nameCells.forEach(([x, y, i], j) => { const k = slow(part(u.agent, 0.56 + 0.036 * i + 0.006 * (j % 7), 0.74 + 0.036 * i)) * (1 - ease(part(u.open, 0.03 * i, 0.3 + 0.03 * i))); v3.set(x0 + x * cell, y0 + y * cell - 3 * (1 - k), 0.3); s3.set(cell * k, cell * k, 0.3); q.identity(); nameMesh.setMatrixAt(j, m4.compose(v3, q, s3)); });
+      const { cell, x: x0, y: y0 } = nameAt;
+      nameCells.forEach(([x, y, i], j) => { const k = slow(part(u.agent, 0.56 + 0.036 * i + 0.006 * (j % 7), 0.74 + 0.036 * i)); v3.set(x0 + x * cell, y0 + y * cell - 3 * (1 - k), 0.49); s3.set(cell * k, cell * k, 0.02); q.identity(); nameMesh.setMatrixAt(j, m4.compose(v3, q, s3)); });
       nameMesh.instanceMatrix.needsUpdate = true; paint(nameMesh, COLOR.dark);
     }
 
@@ -550,7 +552,7 @@ function makeStory(canvas, parts) {
 
     // 6 what is inside the triangles
     const first = c.p1 > 0 || (u.in1 > 0 && u.back < 0.4), now = first ? inside.without : inside.with, p = Math.max(c.p1, c.p2), talk = first || t <= START_OF.pickup ? 0 : t < END_OF.guard ? t - START_OF.pickup : Math.max(END_OF.guard - START_OF.pickup, live - at0.talk);
-    const hold = first ? 0 : ease(u.freeze) * (1 - ease(part(talk, 0, 0.3))), frozen = first ? 0 : Math.max(hold, ease(part(u.guard, 0.46, 0.74)) * (1 - ease(part(u.leave, 0.05, 0.45)))), outside = !first && u.leave > 0 && parts.house;      // the pause ends when she picks up; later only the shield keeps its colours
+    const hold = first ? 0 : ease(u.freeze) * (1 - ease(part(talk, 0, 0.3))), frozen = first ? 0 : Math.max(hold, ease(part(u.guard, 0.46, 0.74)) * (1 - ease(part(u.leave, 0.04, 0.35)))), outside = !first && u.leave > 0 && parts.house;      // the pause ends when she picks up; later only the shield keeps its colours
     const mixIn = first ? ease(part(u.in1, 0.02, 0.42)) * (1 - ease(part(u.back, 0.05, 0.35))) : ease(part(u.in2, 0.02, 0.42)) * (1 - ease(part(u.out2, 0.62, 1)));
     let spot = { x: 0, y: 0, s: 1 };
     if (mixIn > 0) {
@@ -558,7 +560,7 @@ function makeStory(canvas, parts) {
       const ring = now.update(time, live - (first ? at0.without : at0.with), hold, first ? 0 : u.guard, talk, typeof CALL === 'undefined' ? 0 : CALL.speaks()); if (now.button && u.out2 > 0 && p < 0.9995) now.button.visible = false;
       let look = { ...L.safe, x: 0.28, y: 0.02, r: 0.98 }; if (first) look = orb.mix(look, { ...L.danger, x: 0.28, y: 0, r: 1.08 }, ease(part(t - START_OF.scene1, 2.5, 3.6)));
       if (p < 0.9995) { const F = focusOf(first ? A : B), o = new THREE.Vector3(F.x, F.y, 0.5).project(camera); spot = { x: o.x, y: o.y, s: Math.pow(clamp(2 * TRIANGLE.W / c.w / 1.8), 0.8) }; }
-      if (outside && now.phone) { now.phone.position.x += 230 * ease(part(u.leave, 0, 0.36)); now.phone.updateMatrixWorld(true); }      // the phone stays behind while the camera leaves the house
+      if (outside && now.phone) { now.phone.position.x += 230 * ease(part(u.leave, 0, 0.28)); now.phone.updateMatrixWorld(true); }      // the phone stays behind while the camera leaves the house
       if (outside && p < 0.9995) {                                          // the picture stays just large enough to fill the triangle while it gets small
         const P = [[-1, 1], [1, 1], [0, 0]].map(([a, b]) => new THREE.Vector3(B.x + a * TRIANGLE.W, B.y + b * TRIANGLE.H, 0.5).project(camera)), lo = k => Math.max(-1, Math.min(...P.map(v => v[k]))), hi = k => Math.min(1, Math.max(...P.map(v => v[k])));
         spot.s = Math.max(hi('x') - spot.x, spot.x - lo('x'), hi('y') - spot.y, spot.y - lo('y')) * (1 + 0.02 * ease(part(u.out2, 0, 0.4)));
@@ -573,7 +575,7 @@ function makeStory(canvas, parts) {
         const target = outside ? house.room : goal; renderer.setRenderTarget(target); renderer.clear();
         if (now.front) pixels.draw(target, now.scene, now.camera, width, height, frozen, now.front, now.frontCamera, now.guard); else renderer.render(now.scene, now.camera);
         if (now.guard && now.guard.active && agentPixels) agentPixels.draw(target, now.guard.scene, now.guard.camera, width, height, 4);
-        if (outside) house.draw(renderer, orb, { ...glow(t), pan: c.x + 40 * (1 - ease(u.leave)), wide: 190 }, flow, goal, width, height, { out: u.leave, now: u.chart > 0 ? u.chart < 1 ? t - START_OF.chart - 0.25 : 900 : -1, live, level: typeof CALL === 'undefined' ? 0 : CALL.level(), spot });
+        if (outside) house.draw(renderer, orb, { ...glow(t), pan: c.x + 40 * (1 - ease(u.leave)), wide: 190 }, flow, goal, width, height, { out: clamp(u.leave * 3.4 / 2.6), before: t - START_OF.leave - 2.55, now: u.chart > 0 ? u.chart < 1 ? t - START_OF.chart - 0.25 : 900 : -1, live, level: typeof CALL === 'undefined' ? 0 : CALL.level(), spot });
       };
       if (p < 0.9995) { now.show(innerView); renderer.setRenderTarget(null); }
     }
@@ -612,12 +614,12 @@ function makeStory(canvas, parts) {
     pane.visible = mixIn > 0.002;
     const look = { ...glow(t), pan: c.x, wide: c.w }; renderer.setRenderTarget(null); renderer.clear(); orb.draw(null, look, flow); renderer.render(scene, camera);
     if (agent && u.agent > 0) agentPixels.draw(null, stage, camera, width, height, AGENT.size(part(u.agent, 0.08, 0.95)));
-    if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w } }); renderer.render(mind.scene, camera); }
+    if (mind && agent && u.open > 0) { mind.update(u, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w } }); renderer.render(mind.scene, camera); }
   }
 
   function size(w, h) { if (w === width && h === height) return; width = w; height = h; renderer.setSize(w, h, false); innerOrb.setSize(w, h); innerView.setSize(w, h); if (house) house.size(w, h); }
   // draw one picture of every part once, so nothing has to be prepared while the story runs
-  function warm() { [moment('build', 0.6), moment('fall', 0.7), moment('disc', 0.5), moment('words', 0.6), moment('run', 0.7), moment('tri1', 0.5), END_OF.past1, END_OF.past2, END_OF.past3, moment('agent', 0.5), moment('in1', 0.5), moment('scene1', 0.2), END_OF.scene1, moment('out1', 0.5), moment('fork', 0.4), moment('in2', 0.5), END_OF.freeze, moment('pickup', 0.1), moment('pickup', 0.6), moment('guard', 0.2), moment('guard', 0.5), END_OF.guard, moment('leave', 0.2), moment('leave', 0.6), moment('chart', 0.3), END_OF.chart, moment('out2', 0.5), moment('land', 0.5), moment('dee', 0.7), moment('name', 0.5), END_OF.open, moment('mind', 0.35), total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
+  function warm() { [moment('build', 0.6), moment('fall', 0.7), moment('disc', 0.5), moment('words', 0.6), moment('run', 0.7), moment('tri1', 0.5), END_OF.past1, END_OF.past2, END_OF.past3, moment('agent', 0.5), moment('in1', 0.5), moment('scene1', 0.2), END_OF.scene1, moment('out1', 0.5), moment('fork', 0.4), moment('in2', 0.5), END_OF.freeze, moment('pickup', 0.1), moment('pickup', 0.6), moment('guard', 0.2), moment('guard', 0.5), END_OF.guard, moment('leave', 0.2), moment('leave', 0.6), moment('chart', 0.3), END_OF.chart, moment('out2', 0.5), moment('land', 0.5), moment('dee', 0.7), moment('name', 0.5), moment('open', 0.1), moment('open', 0.75), moment('glide', 0.5), END_OF.mind, moment('thanks', 0.5), total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
   return { draw, size, clock, warm, renderer, inside };
 }
 

@@ -1,5 +1,5 @@
-// The end of the story: the parts of the flowchart fly into Guardian's heart, then he protects the whole village.
-// Painted on a picture of 480 x 270 small pixels that always fills the screen. Pure function of (k, live, from).
+// The end of the story: the name turns into the boxes of the flowchart, they fly into Guardian's heart, he protects the valley, light writes THANK YOU.
+// Painted on a picture of 480 x 270 small pixels that always fills the screen. Pure function of (u, live, from).
 const ENDING = { make(THREE, kit) {
   const C = { dark: '#003A5D', blue: '#006EAD', light: '#6EA1CF', lime: '#AFCA0B', white: '#FFFFFF' }, W = 480, H = 270;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, span = (k, a, b) => clamp((k - a) / (b - a));
@@ -19,7 +19,6 @@ const ENDING = { make(THREE, kit) {
     h: '#....|#....|#.##.|##..#|#...#|#...#|#...#', i: '#|.|#|#|#|#|#', k: '#...|#...|#..#|#.#.|##..|#.#.|#..#', l: '#|#|#|#|#|#|#', m: '.......|.......|######.|#..#..#|#..#..#|#..#..#|#..#..#', n: '.....|.....|#.##.|##..#|#...#|#...#|#...#', o: '.....|.....|.###.|#...#|#...#|#...#|.###.',
     p: '.....|.....|####.|#...#|#...#|####.|#....|#....', r: '....|....|#.##|##..|#...|#...|#...', s: '.....|.....|.####|#....|.###.|....#|####.', t: '.#..|.#..|####|.#..|.#..|.#..|..##', u: '.....|.....|#...#|#...#|#...#|#..##|.##.#', v: '.....|.....|#...#|#...#|#...#|.#.#.|..#..', y: '.....|.....|#...#|#...#|#...#|.####|....#|.###.', ' ': '..' };
   Object.keys(F).forEach(q => { F[q] = F[q].split('|'); });
-  const BIG = { col: (q, n) => q === 't' || q === 'f' ? [1, 2, 1, 2] : n === 7 ? [2, 1, 1, 2, 1, 1, 2] : [2, 1, 2, 1, 2].slice(0, n), row: [2, 2, 2, 2, 2, 2, 2, 2], gap: 2, fat: 0 };
   const SMALL = { col: (q, n) => Array(n).fill(1), row: [1, 2, 1, 2, 1, 2, 1, 1], gap: 2, fat: 1 };
   const wide = (t, S) => [...t].reduce((n, q) => n + S.col(q, F[q][0].length).reduce((a, b) => a + b, 0) + S.fat + S.gap, -S.gap);
   // k 0 to 1: the letters arrive one after the other, each slides up a little
@@ -29,28 +28,51 @@ const ENDING = { make(THREE, kit) {
   const disc = (x, y, r, color, a = 1) => { if (r < 0.5 || a <= 0) return; g.globalAlpha = a; g.fillStyle = color; for (let j = -Math.ceil(r); j < Math.ceil(r); j++) { const h = R(Math.sqrt(Math.max(0, r * r - (j + 0.5) * (j + 0.5)))); if (h) g.fillRect(x - h, y + j, 2 * h, 1); } g.globalAlpha = 1; };
   const square = (x, y, s, color, a = 1) => { s = R(s); if (s < 1 || a <= 0) return; g.globalAlpha = a; g.fillStyle = color; g.fillRect(R(x - s / 2), R(y - s / 2), s, s); g.globalAlpha = 1; };
 
-  const CELLS = []; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const l = Math.hypot(x, y), core = l < 2.3; if (core || (l > 3.4 && l < 4.5)) CELLS.push({ x, y, l, color: l < 0.5 ? C.white : core ? C.lime : C.light }); }
-  const heart = (x, y, c, beat, a = 1, back = 1) => {                   // the squares of his heart, c = size of one square with its gap; back 0 to 1: dark round ground
-    x = R(x); y = R(y); c = R(c); const gap = Math.max(1, R(c / 6)), s = c - gap; disc(x, y, c * 6.3 + 2 * beat, C.lime, 0.16 * a * back); disc(x, y, c * 5.6 + beat, C.lime, 0.3 * a * back); disc(x, y, c * 5 * back, '#001f33', a);
-    g.globalAlpha = a; CELLS.forEach(o => { g.fillStyle = o.color; g.fillRect(x + o.x * c - (s >> 1), y + o.y * c - (s >> 1), s, s); }); g.globalAlpha = 1; };
-
-
-  F['9'] = '.###.|#...#|#...#|.####|....#|#...#|.###.'.split('|'); F['%'] = '##..#|##..#|...#.|..#..|.#...|#..##|#..##'.split('|');
+  F['9'] = '.###.|#...#|#...#|.####|....#|#...#|.###.'.split('|'); F['%'] = '##..#|##..#|...#.|..#..|.#...|#..##|#..##'.split('|'); F['6'] = '.###.|#....|#....|####.|#...#|#...#|.###.'.split('|'); F.b = '#....|#....|####.|#...#|#...#|#...#|####.'.split('|');
   const RED = '#ff4148', box = (x, y, w, h, color, a = 1) => { w = R(w); h = R(h); if (w < 1 || h < 1 || a <= 0) return; g.globalAlpha = a; g.fillStyle = color; g.fillRect(R(x), R(y), w, h); g.globalAlpha = 1; };
   const ring = (x, y, r, color, a) => { if (a <= 0) return; const n = Math.ceil(r * 2.4); for (let i = 0; i < n; i++) { const v = i / n * 2 * Math.PI; square(x + Math.cos(v) * r, y + Math.sin(v) * r, 2, color, a); } };
   const bend = (a, c, b, t) => [(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]];
 
-  // ---------- part 1: the boxes of the flowchart, in the order of the flow ----------
-  const wideBox = wide('Emergency', SMALL) + 16, BOXES = ['Family', 'Emergency', 'Money', 'Courier', 'Secrecy'].map((t, i) => ({ text: [t], x: 254, y: 48 + 25 * i, w: wideBox, h: 20, color: RED, ink: C.white }));
-  BOXES.push({ text: ['Confidence', '99 %'], x: 396, y: 73, w: wide('Confidence', SMALL) + 18, h: 38, color: C.blue, ink: C.white }, { text: ['Takes over'], x: 396, y: 136, w: wide('Takes over', SMALL) + 18, h: 24, color: C.lime, ink: C.dark });
-  const SHOW = i => 0.015 + 0.016 * i, FLY = i => 0.17 + 0.03 * i, TRIP = 0.1;
-  const label = (b, x, y, a) => { if (a <= 0) return; const n = b.text.length; b.text.forEach((t, j) => { const w = wide(t, SMALL); if (a >= 1) text(t, R(x - w / 2), R(y - (n > 1 ? 13 : 5) + 15 * j), b.ink, SMALL); }); };
-  const card = (b, x, y, s) => { const w = b.w * s, h = b.h * s; if (w < 3) return; box(x - w / 2 + 2, y - h / 2, w - 4, h, b.color); box(x - w / 2, y - h / 2 + 2, w, h - 4, b.color); };
 
-  // ---------- part 2: a village on a snowy hill ----------
-  const hill = x => R(243 + 4 * Math.sin(x / 37) + 2 * Math.sin(x / 15 + 1) + 34 * (1 - ease(span(x, 92, 158))));
-  const HOUSES = [160, 207, 254, 305, 356, 403, 450].map((x, i) => ({ x, y: hill(x) + 3, church: i === 3, rx: i === 3 ? 27 : 22, ry: i === 3 ? 58 : 38, at: 0.6 + 0.055 * i }));
-  const FIRS = [134, 183, 231, 279, 331, 380, 427, 474].map((x, i) => ({ x, y: hill(x) + 2, h: 15 + (i * 5) % 7 }));
+  const smooth = t => t * t * (3 - 2 * t), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), tint = (a, b, t) => `rgb(${a.map((v, i) => R(mix(v, b[i], t))).join()})`, DARK = rgb(C.dark), BLUE = rgb(C.blue), LIME = rgb(C.lime);
+  const OPEN = 3.45, GLIDE = 1.5, LIGHT = 1.75, THANKS = 2.7;                // seconds of the beats open, glide, mind and thanks
+
+  // ---------- part 1: the name turns into the boxes of the flowchart, they fly into his heart in the order of the flow ----------
+  const BOXES = ['Fake number', 'Cloned voice', 'Family', 'Courier', 'Money'].map((t, i) => ({ text: [t], x: 316, y: 85 + 25 * i, w: 94, h: 20, color: RED, ink: C.white, grid: [10, 2] }));
+  BOXES.push({ text: ['Confidence', '96 %'], x: 422, y: 110, w: 86, h: 38, color: C.blue, ink: C.white, grid: [6, 3] }, { text: ['Takes over'], x: 422, y: 167, w: 86, h: 24, color: C.lime, ink: C.dark, grid: [6, 2] });
+  const label = (b, k) => b.text.forEach((t, j) => text(t, R(b.x - wide(t, SMALL) / 2), R(b.y - (b.text.length > 1 ? 13 : 5) + 15 * j), b.ink, SMALL, k));
+  const card = (x, y, w, h, color) => { w = R(w); h = R(h); const c = Math.min(2, w >> 2, h >> 2), l = R(x - w / 2), o = R(y - h / 2); box(l + c, o, w - 2 * c, h, color); box(l, o + c, w, h - 2 * c, color); };
+  BOXES.forEach(b => { g.clearRect(0, 0, W, H); label(b, 1); b.words = document.createElement('canvas'); b.words.width = b.w; b.words.height = b.h; b.words.getContext('2d').drawImage(canvas, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 0, 0, b.w, b.h); });
+  // every small square of the name becomes one tile of a box
+  const tiles = b => { const [n, m] = b.grid, L = []; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = R(b.w * i / n), y = R(b.h * j / m); L.push({ x: b.x - b.w / 2 + x, y: b.y - b.h / 2 + y, w: R(b.w * (i + 1) / n) - x, h: R(b.h * (j + 1) / m) - y, color: rgb(b.color) }); } return L; };
+  const N = kit.name, np = W / N.view.w, rows = (p, q) => p.y - q.y || p.x - q.x, pair = (A, B) => { const n = Math.max(A.length, B.length); return Array.from({ length: n }, (_, i) => ({ a: A[Math.floor(i * A.length / n)], b: B[Math.floor(i * B.length / n)] })); };
+  const DOTS = N.cells.map(([x, y]) => ({ x: R(W / 2 + (N.x + x * N.cell - N.view.x) * np - 2), y: R(H / 2 - (N.y + y * N.cell - N.view.y) * np - 2) })).sort((p, q) => p.x - q.x), first = DOTS[0].x, last = DOTS[DOTS.length - 1].x;
+  const RT = BOXES.slice(0, 5).flatMap(tiles).sort(rows), BT = BOXES.slice(5).flatMap(tiles).sort(rows), share = R(DOTS.length * RT.length / (RT.length + BT.length));
+  const FLIGHTS = [...pair(DOTS.slice(0, share).sort(rows), RT), ...pair(DOTS.slice(share).sort(rows), BT)].map((m, i) => ({ ...m, at: 0.03 + 0.3 * (m.a.x - first) / (last - first) + 0.07 * rnd(i) })), FULL = 0.96;
+  const FLY = i => 1.95 + 0.14 * i, TRIP = 0.62;
+  const cubic = (a, b, c, d, t) => { const s = 1 - t; return [0, 1].map(i => a[i] * s * s * s + 3 * b[i] * s * s * t + 3 * c[i] * s * t * t + d[i] * t * t * t); };
+
+  function boxes(T, fx, fy) {
+    if (T < FULL) {                                                          // squares on their way from the letters to the boxes
+      const way = FLIGHTS.map(m => ({ m, p: span(T, m.at, m.at + 0.55) })); way.filter(o => o.p >= 1).forEach(({ m }) => { g.fillStyle = tint(m.b.color, m.b.color, 0); g.fillRect(m.b.x, m.b.y, m.b.w, m.b.h); });
+      BOXES.forEach(b => [-1, 1].forEach(i => [-1, 1].forEach(j => g.clearRect(b.x + i * b.w / 2 - (i > 0 ? 2 : 0), b.y + j * b.h / 2 - (j > 0 ? 2 : 0), 2, 2))));
+      way.filter(o => o.p < 1).forEach(({ m, p }) => { const e = ease(p), q = ease(span(p, 0.35, 1)), w = mix(4, m.b.w, q), h = mix(4, m.b.h, q), x = mix(m.a.x + 2, m.b.x + m.b.w / 2, e), y = mix(m.a.y + 2, m.b.y + m.b.h / 2, e) - 7 * Math.sin(Math.PI * e); g.fillStyle = tint(DARK, m.b.color, smooth(span(p, 0.25, 0.8))); g.fillRect(R(x - w / 2), R(y - h / 2), R(w), R(h)); });
+      return;
+    }
+    const a = Math.min(ease(span(T, 1.2, 1.45)), 1 - ease(span(T, 1.75, 1.95))), hub = BOXES[5], end = BOXES[6], xm = 371;   // the lines of the flowchart
+    if (a > 0) { BOXES.slice(0, 5).forEach(b => box(b.x + b.w / 2, b.y - 1, xm - b.x - b.w / 2, 2, C.dark, a)); box(xm - 1, 84, 2, 102, C.dark, a); box(xm, hub.y - 1, hub.x - hub.w / 2 - xm, 2, C.dark, a); box(hub.x - 1, hub.y + hub.h / 2, 2, end.y - end.h / 2 - hub.y - hub.h / 2, C.dark, a); }
+    for (let i = BOXES.length - 1; i >= 0; i--) { const b = BOXES[i], p = smooth(span(T, FLY(i), FLY(i) + TRIP)); if (p >= 1) continue;
+      if (p <= 0) { card(b.x, b.y, b.w, b.h, b.color); label(b, span(T, FULL + 0.05 * i, FULL + 0.2 + 0.05 * i)); continue; }
+      // over his shoulder into the open chest: small before it reaches him, the words shrink with the box
+      const at = q => cubic([b.x, b.y], [fx + 130, Math.min(b.y, fy - 64)], [fx + 15, fy - 70], [fx, fy], q), z = at(p), k = smooth(span(p, 0, 0.42)), low = 1 - 0.5 * ease(span(p, 0.85, 1)), w = mix(b.w, 8, k) * low, h = mix(b.h, 8, k) * low;
+      if (p > 0.3) [3, 2, 1].forEach(q => { const v = at(Math.max(0.3, p - 0.055 * q)); square(v[0], v[1], 8 - 1.6 * q, b.color, 0.6 - 0.15 * q); });
+      card(z[0], z[1], w, h, b.color); if (k < 0.98) { g.globalAlpha = 1 - span(k, 0.7, 0.98); g.imageSmoothingEnabled = k > 0.01; g.drawImage(b.words, R(z[0] - w / 2), R(z[1] - h / 2), R(w), R(h)); g.globalAlpha = 1; } }
+  }
+
+  // ---------- part 2: the valley, a village on a snowy hill ----------
+  const hill = x => R(243 + 4 * Math.sin(x / 37) + 2 * Math.sin(x / 15 + 1) + 34 * (1 - ease(span(x, 128, 196))));
+  const HOUSES = [214, 261, 312, 363, 410, 457].map((x, i) => ({ x, y: hill(x) + 3, church: i === 2, rx: i === 2 ? 27 : 22, ry: i === 2 ? 58 : 38, at: 0.36 + 0.1 * i }));
+  const FIRS = [190, 237, 284, 340, 386, 433, 477].map((x, i) => ({ x, y: hill(x) + 2, h: 15 + (i * 5) % 7 }));
   const fir = (x, y, h) => { for (let j = 0; j < h; j++) { const tier = j % 5, half = 1 + Math.floor(j / 5) * 1.3 + tier * 0.8; box(x - half, y - h + j - 2, 2 * half, 1, '#1d5a52'); if (tier === 0) box(x - half, y - h + j - 2, 2 * half, 1, C.white); } box(x - 1, y - 2, 2, 3, '#4e2d19'); };
   const glass = (x, y, w, h, on) => { box(x - 1, y - 1, w + 2, h + 2, '#4e2d19'); box(x, y, w, h, '#2f4a60'); box(x, y, w, h, '#ffc63a', on); };
   function hut(x, y, on) {                                                   // plaster below, dark wood with a balcony above, a wide roof with snow
@@ -67,41 +89,50 @@ const ENDING = { make(THREE, kit) {
     for (let i = 0; i <= n; i++) { const v = Math.PI * i / n, x = h.x - Math.cos(v) * rx, y = h.y + dy - Math.sin(v) * ry; square(x, y, 3, C.blue, 0.9); } for (let i = 0; i <= n; i++) { const v = Math.PI * i / n; square(h.x - Math.cos(v) * (rx - 1), h.y + dy - Math.sin(v) * (ry - 1), 1, '#dff0fc'); }
     if (green > 0) for (let i = 0; i <= n; i++) { const v = Math.PI * i / n; square(h.x - Math.cos(v) * rx, h.y + dy - Math.sin(v) * ry, 3, C.lime, green); } }
 
-  const FIRST = 4.7, EVERY = 1.2, TURN = [4, 1, 6, 3, 0, 5, 2];               // after the beat: a scam call every 1.2 seconds, each time at another house
-  function update(k, live, from) {
-    g.clearRect(0, 0, W, H);
-    const v = from.view || { x: kit.x0 + kit.width / 2, y: kit.y0 + kit.height / 2, w: kit.width }, px = W / v.w, fx = R(W / 2 + (from.x - v.x) * px), fy = R(H / 2 - (from.y - v.y) * px), beat = 0.5 + 0.5 * Math.sin(live * 4.4);
-    const calls = []; if (k >= 1) { const n = Math.floor((live - FIRST) / EVERY); for (let i = Math.max(0, n - 2); i <= n; i++) calls.push({ i, h: HOUSES[TURN[i % 7]], t: live - FIRST - i * EVERY }); }
-    const HIT = 0.95, flash = h => Math.max(0, ...calls.filter(c => c.h === h && c.t > HIT).map(c => 1 - ease(span(c.t, HIT, HIT + 0.45)))), answer = h => Math.max(0, ...calls.filter(c => c.h === h && c.t > 1.45).map(c => 1 - ease(span(c.t, 1.45, 1.95))));
+  // ---------- part 3: light from the houses and from his heart writes THANK YOU into the sky, in the letters of his name ----------
+  const SKY = { T: '#####|..#..|..#..|..#..|..#..|..#..|..#..|..#..', H: '#...#|#...#|#...#|#####|#...#|#...#|#...#|#...#', A: '.###.|#...#|#...#|#...#|#####|#...#|#...#|#...#', N: '#...#|##..#|##..#|#.#.#|#.#.#|#..##|#..##|#...#', K: '#...#|#..#.|#.#..|##...|##...|#.#..|#..#.|#...#', Y: '#...#|#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', O: '.###.|#...#|#...#|#...#|#...#|#...#|#...#|.###.', U: '#...#|#...#|#...#|#...#|#...#|#...#|#...#|.###.' }, CELL = 6, LIGHTS = [];
+  { let x = 0; [...'THANK YOU'].forEach(q => { if (q === ' ') { x += 2; return; } SKY[q].split('|').forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') LIGHTS.push({ u: x + i, x: 168 + (x + i) * CELL, y: 18 + j * CELL }); })); x += 6; }); }
+  LIGHTS.forEach((c, i) => { const h = HOUSES.reduce((a, b) => Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a), v = (0.2 + 0.6 * rnd(i + 5)) * Math.PI; c.from = i % 3 || c.u > 30 ? [h.x - Math.cos(v) * h.rx, h.y - Math.sin(v) * h.ry] : null; c.at = 0.3 + 0.8 * c.u / 48 + 0.25 * rnd(i + 9); c.r = [rnd(i + 70), rnd(i + 33), rnd(i + 51), 14 + 12 * rnd(i + 17)]; });
+  function thanks(s, live, fx, fy) {
+    const calm = ease(span(s, 2.2, THANKS));
+    LIGHTS.forEach(c => { const p = span(s, c.at, c.at + 0.85); if (p <= 0) return;
+      // light from the heart goes along his shoulder and passes beside his face
+      if (p < 1) { const a = c.from || [fx, fy], b = [c.x + CELL / 2, c.y + CELL / 2], m = c.from ? [mix(a[0], b[0], 0.15), b[1] - c.r[3]] : [fx + 112, fy - 33], e = ease(p); [2, 1, 0].forEach(q => { const z = bend(a, m, b, clamp(e - 0.035 * q)), w = mix(2, CELL, span(e, 0.45, 0.95)) - q * 0.7; square(z[0], z[1], w + 2, C.blue, (0.3 - 0.1 * q) * (1 - span(e, 0.9, 1))); square(z[0], z[1], w, C.lime, 1 - 0.35 * q); }); return; }
+      // lime when it lands, then dark blue; afterwards some squares turn a little lighter and a few glint
+      const wave = 0.5 + 0.5 * Math.sin(live * 1.5 - c.u * 0.22 + c.r[0] * 2.2), t = (live * 0.32 + c.r[1]) % 1, glint = c.r[2] < 0.4 && t < 0.2 ? Math.sin(Math.PI * t / 0.2) : 0, base = DARK.map((v, i) => mix(v, BLUE[i], calm * wave * wave));
+      g.fillStyle = tint(base, LIME, Math.max(1 - ease(span(s, c.at + 0.85, c.at + 1.2)), calm * glint)); g.fillRect(c.x, c.y, CELL, CELL); });
+  }
 
-    // the village comes up
-    const up = ease(span(k, 0.34, 0.5)), dy = R((1 - up) * 96), wire = (h, i) => [[fx + 9, fy], [mix(fx, h.x, 0.5), fy - 26 - (h.x - fx) * 0.2], [h.x, h.y - h.ry]];
-    if (up > 0) {
+  const FIRST = LIGHT + 0.5, EVERY = 1.2, TURN = [4, 1, 5, 2, 0, 3];          // after the beat: a scam call every 1.2 seconds, each time at another house
+  function update(u, live, from) {
+    g.clearRect(0, 0, W, H);
+    const v = from.view, px = W / v.w, fx = R(W / 2 + (from.x - v.x) * px), fy = R(H / 2 - (from.y - v.y) * px), T = OPEN * u.open + GLIDE * u.glide + LIGHT * u.mind, s = THANKS * u.thanks, k = u.mind, HIT = 0.95;
+    const calls = []; if (k >= 1) { const n = Math.floor((live - FIRST) / EVERY); for (let i = Math.max(0, n - 2); i <= n; i++) calls.push({ i, h: HOUSES[TURN[i % TURN.length]], t: live - FIRST - i * EVERY }); }
+    const flash = h => Math.max(0, ...calls.filter(c => c.h === h && c.t > HIT).map(c => 1 - ease(span(c.t, HIT, HIT + 0.45)))), answer = h => Math.max(0, ...calls.filter(c => c.h === h && c.t > 1.45).map(c => 1 - ease(span(c.t, 1.45, 1.95)))), give = 0.5 * Math.sin(Math.PI * span(s, 0.2, 1.6));
+
+    // the valley comes up while the camera moves back
+    if (u.glide > 0) {
+      const dy = R((1 - ease(u.glide)) * 96), lines = 1 - ease(span(s, 0, 0.5)), wire = h => [[fx, fy], [mix(fx, h.x, 0.45), fy - 34 - (h.x - fx) * 0.17], [h.x, h.y - h.ry]];
       FIRS.forEach(f => fir(f.x, f.y + dy, f.h));
-      HOUSES.forEach((h, i) => { const on = ease(span(k, h.at, h.at + 0.05)); if (on > 0 && !h.church) for (let q = 0; q < 3; q++) { const p = (live * 0.3 + i * 0.37 + q / 3) % 1; square(h.x + 9 + Math.sin(p * 5 + i) * 2, h.y - 36 - p * 13, 2 + 2 * p, C.white, 0.75 * (1 - p) * on); } (h.church ? church : hut)(h.x, h.y + dy, on); });
-      HOUSES.forEach(h => { const s = span(k, h.at, h.at + 0.07), pop = s <= 0 ? 0 : out(s) * (1 + 0.12 * Math.sin(Math.PI * s)); dome(h, dy, pop, Math.max(s > 0 ? 1 - ease(span(k, h.at + 0.03, h.at + 0.13)) : 0, flash(h)), answer(h)); });
-      for (let x = 88; x < W; x++) { const y = hill(x) + dy; box(x, y, 1, H - y, '#eef6fd'); box(x, y, 1, 1, '#a9cdeb'); box(x, y + 9 + (x % 2), 1, H, '#d5e8f6'); box(x, y + 18 + (x % 2), 1, H, '#bcd9ee'); }
-      // the lines to the houses and the pulses on them
-      HOUSES.forEach((h, i) => { const p = wire(h, i), grow = ease(span(k, 0.44 + 0.02 * i, 0.56 + 0.04 * i)), n = R(Math.hypot(h.x - fx, h.y - fy) / 4.5); for (let j = 3; j <= n * grow; j++) { const q = bend(...p, j / n); square(q[0], q[1], 2, C.blue, 0.75); }
-        const run = (s, size = 1) => { if (s <= 0 || s >= 1) return; [3, 2, 1, 0].forEach(q => { const z = bend(...p, clamp(s - 0.035 * q)); square(z[0], z[1], 7 - q, C.dark, 1 - q * 0.22); square(z[0], z[1], 5 - q, C.lime); }); };
-        run(span(k, h.at - 0.1, h.at)); calls.filter(c => c.h === h).forEach(c => run(span(c.t, 1.0, 1.45))); });
+      HOUSES.forEach((h, i) => { const on = ease(span(k, h.at, h.at + 0.12)); if (on > 0 && !h.church) for (let q = 0; q < 3; q++) { const p = (live * 0.3 + i * 0.37 + q / 3) % 1; square(h.x + 9 + Math.sin(p * 5 + i) * 2, h.y - 36 - p * 13, 2 + 2 * p, C.white, 0.75 * (1 - p) * on); } (h.church ? church : hut)(h.x, h.y + dy, on); });
+      HOUSES.forEach(h => dome(h, dy, ease(span(k, h.at, h.at + 0.14)), Math.max(k > h.at ? 1 - ease(span(k, h.at + 0.05, h.at + 0.3)) : 0, flash(h), give), answer(h)));
+      for (let x = 100; x < W; x++) { const y = hill(x) + dy; box(x, y, 1, H - y, '#eef6fd'); box(x, y, 1, 1, '#a9cdeb'); box(x, y + 9 + (x % 2), 1, H, '#d5e8f6'); box(x, y + 18 + (x % 2), 1, H, '#bcd9ee'); }
+      // the light lines from his heart to the houses: lime on his body, blue in the sky
+      if (lines > 0) HOUSES.forEach((h, i) => { const p = wire(h), grow = ease(span(k, 0.02 + 0.03 * i, 0.36 + 0.07 * i)), n = R(Math.hypot(h.x - fx, h.y - fy) / 4.2); for (let j = 0; j <= n * grow; j++) { const q = bend(...p, j / n); if (grow > 0 && Math.hypot(q[0] - fx, q[1] - fy) > 23) square(q[0], q[1], 2, q[0] < fx + 92 ? C.lime : C.blue, (q[0] < fx + 92 ? 1 : 0.75) * lines); }
+        const run = t => { if (t <= 0 || t >= 1) return; [3, 2, 1, 0].forEach(q => { const z = bend(...p, clamp(t - 0.035 * q)); square(z[0], z[1], 7 - q, C.dark, (1 - q * 0.22) * lines); square(z[0], z[1], 5 - q, C.lime, lines); }); };
+        run(span(k, h.at - 0.24, h.at + 0.02)); calls.filter(c => c.h === h).forEach(c => run(span(c.t, 1.0, 1.45))); });
     }
 
-    // scam calls come in and break at the shield
-    calls.forEach(c => { const a = [W + 12, 26 + 46 * rnd(c.i + 3)], b = [c.h.x + c.h.rx * 0.72, c.h.y - c.h.ry * 0.74], m = [mix(a[0], b[0], 0.45), Math.min(a[1], b[1]) - 4], s = c.t / HIT;
-      if (s < 1) [4, 3, 2, 1, 0].forEach(q => { const z = bend(a, m, b, clamp(s - 0.04 * q)); square(z[0], z[1], 8 - q, '#7d1218', 0.9 - q * 0.18); square(z[0], z[1], 6 - q, RED, 1 - q * 0.16); });
-      else { const t = c.t - HIT; if (t < 0.7) for (let q = 0; q < 16; q++) { const w = -2.2 + 2.6 * rnd(c.i * 20 + q), f = 24 + 46 * rnd(c.i * 31 + q); square(b[0] + Math.cos(w) * f * t, b[1] + Math.sin(w) * f * t + 70 * t * t, 4 - 3 * t, RED, 1 - ease(span(t, 0.35, 0.7))); } } });
+    // scam calls come in low over the roofs and break at the shield
+    calls.forEach(c => { const a = [W + 12, 100 + 36 * rnd(c.i + 3)], b = [c.h.x + c.h.rx * 0.72, c.h.y - c.h.ry * 0.74], m = [mix(a[0], b[0], 0.45), Math.min(a[1], b[1]) - 4], t = c.t / HIT;
+      if (t < 1) [4, 3, 2, 1, 0].forEach(q => { const z = bend(a, m, b, clamp(t - 0.04 * q)); square(z[0], z[1], 8 - q, '#7d1218', 0.9 - q * 0.18); square(z[0], z[1], 6 - q, RED, 1 - q * 0.16); });
+      else { const r = c.t - HIT; if (r < 0.7) for (let q = 0; q < 16; q++) { const w = -2.2 + 2.6 * rnd(c.i * 20 + q), f = 24 + 46 * rnd(c.i * 31 + q); square(b[0] + Math.cos(w) * f * r, b[1] + Math.sin(w) * f * r + 70 * r * r, 4 - 3 * r, RED, 1 - ease(span(r, 0.35, 0.7))); } } });
 
-    // his heart: every box that arrives and every answer sends a ring
-    const arrive = BOXES.map((b, i) => FLY(i) + TRIP), glow = Math.max(0, ...arrive.map(a => k > a ? 1 - ease(span(k, a, a + 0.07)) : 0), ...calls.map(c => c.t > 1 ? 1 - ease(span(c.t, 1, 1.5)) : 0));
-    arrive.forEach((a, i) => { const s = span(k, a, a + 0.1); if (s > 0 && s < 1) ring(fx, fy, 14 + 26 * out(s), BOXES[i].color, 1 - s); }); calls.forEach(c => { const s = span(c.t, 1, 1.6); if (s > 0 && s < 1) ring(fx, fy, 14 + 20 * out(s), C.lime, 1 - s); });
-    if (k > 0.04) { disc(fx, fy, 26 + 6 * glow, C.lime, 0.4 * glow); heart(fx, fy, 5, beat * 0.6 + glow, 1, 1); }
+    // his heart: every box that arrives and every answer sends a soft ring
+    const beats = [...BOXES.map((b, i) => T - FLY(i) - TRIP), ...calls.map(c => c.t - 1), s - 0.3], shine = Math.max(0, ...beats.map(t => t > 0 ? ease(span(t, 0, 0.08)) * (1 - ease(span(t, 0.08, 0.5))) : 0));
+    if (shine > 0) disc(fx, fy, 22 + 3 * shine, C.lime, 0.22 * shine); beats.forEach(t => { const r = span(t, 0, 0.6); if (r > 0 && r < 1) ring(fx, fy, 22 + 14 * out(r), C.lime, 0.8 * (1 - r)); });
 
-    // the flowchart, and its boxes on the way to the heart
-    const gone = i => ease(span(k, FLY(i), FLY(i) + 0.03)), seen = i => out(span(k, SHOW(i), SHOW(i) + 0.05));
-    BOXES.forEach((b, i) => { if (i > 5) return; const a = Math.min(seen(i), seen(i < 5 ? 5 : 6)) * (1 - gone(i)), x0 = b.x + b.w / 2, to = BOXES[i < 5 ? 5 : 6], x1 = to.x - to.w / 2, xm = R((x0 + x1) / 2); if (a <= 0) return; if (i === 5) { box(b.x - 1, b.y + b.h / 2, 2, to.y - to.h / 2 - b.y - b.h / 2, C.dark, a); return; } box(x0, b.y - 1, xm - x0, 2, C.dark, a); box(xm - 1, Math.min(b.y, to.y) - 1, 2, Math.abs(b.y - to.y) + 2, C.dark, a); box(xm, to.y - 1, x1 - xm, 2, C.dark, a); });
-    BOXES.forEach((b, i) => { const s = seen(i), p = ease(span(k, FLY(i), FLY(i) + TRIP)); if (s <= 0 || p >= 1) return; const c = [mix(b.x, fx, 0.5), Math.min(b.y, fy) - 46], at = q => bend([b.x, b.y], c, [fx, fy], q), z = at(p);
-      if (p > 0.1) [4, 3, 2, 1].forEach(q => { const w = at(clamp(p - 0.05 * q)); square(w[0], w[1], 9 - q * 1.5, b.color, 0.55 - 0.1 * q); }); card(b, z[0], z[1], s * mix(1, 0.1, ease(span(p, 0, 0.75)))); if (p < 0.04 && s > 0.9) label(b, z[0], z[1], 1); });
+    if (u.glide <= 0) boxes(T, fx, fy); if (s > 0) thanks(s, live, fx, fy);
     tex.needsUpdate = true;
   }
   return { scene, update };

@@ -12,7 +12,7 @@
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
     window.addEventListener('unhandledrejection', e => log('ERROR ' + (e.reason && e.reason.stack || e.reason)));
     story.size(w, w * 9 / 16);
-    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'The house from outside': 1.0, 'Guardian protects the valley': 4.0, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
+    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'The house from outside': 1.0, 'Guardian protects the valley': 4.0, 'Thank you': 4.5, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
     const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
     for (const stop of STOPS) {
@@ -30,13 +30,15 @@
   const fit = () => { const w = Math.min(innerWidth, innerHeight * 16 / 9), px = Math.min(1920, Math.round(w * Math.min(devicePixelRatio || 1, 2))); canvas.parentNode.style.setProperty('--p', w * 9 / 16 / 270 + 'px'); canvas.style.width = w + 'px'; canvas.style.height = w * 9 / 16 + 'px'; story.size(px, Math.round(px * 9 / 16)); };
   const tell = text => { hint.textContent = text; hint.classList.add('on'); clearTimeout(note); note = setTimeout(() => hint.classList.remove('on'), 2600); };
   const next = () => {                                                      // a second press within 0.3 s does nothing (bouncing clicker), a later one finishes the move quickly
-    const now = performance.now(); if (t < goal - 1e-4) { if (now - pressed > 300) { if (CALL.skip()) { soft(); t = goal; rate = 1; story.clock(t, live, true); } else rate = Math.max(rate, (goal - t) / 0.4); } return; }
+    const now = performance.now(); if (t < goal - 1e-4) { if (now - pressed > 300) { if (CALL.story() !== null) { soft(); CALL.finish(); t = goal; rate = 1; story.clock(t, live, true); } else rate = Math.max(rate, (goal - t) / 0.4); } return; }
     const s = STOPS.find(s => s.t > t + 1e-3); if (s) { goal = s.t; rate = 1; pressed = now; }
   };
   const soft = () => { veil.width = canvas.width; veil.height = canvas.height; story.draw(t, live, flow); veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = 'opacity .3s'; veil.style.opacity = 0; };
-  const jump = s => { soft(); const entry = CALL.entry(s.t); t = entry === null ? s.t : entry; goal = s.t; rate = 1; story.clock(t, live, true); CALL.again(); };      // a slide with a voice starts at the pick-up
-  const back = () => { const at = t < goal - 1e-4 ? STOPS.filter(s => s.t < goal - 1e-3) : STOPS.filter(s => s.t < t - 1e-3); if (at.length) jump(at[at.length - 1]); };
-  const replay = () => { const i = STOPS.findIndex(s => s.t >= goal - 1e-3); if (i < 0) return; soft(); t = i ? STOPS[i - 1].t : 0; goal = STOPS[i].t; rate = 1; story.clock(t, live, true); CALL.again(); };
+  const go = (from, to) => { soft(); CALL.stop(); t = from; goal = to; rate = 1; pressed = performance.now(); story.clock(t, live, true); };
+  const play = i => go(i > 0 ? STOPS[i - 1].t : 0, STOPS[i].t), current = () => STOPS.findIndex(s => s.t >= goal - 1e-3);
+  const jump = s => CALL.talks(s.t) ? play(STOPS.indexOf(s)) : go(s.t, s.t);                          // a number key plays a conversation from its beginning
+  const back = () => { let i = current() - 1; while (i > 0 && CALL.talks(STOPS[i].t)) i--; if (i >= 0) go(STOPS[i].t, STOPS[i].t); };      // back: always silent; it stops just before a conversation, the next key plays it again
+  const replay = () => { const i = current(); if (i >= 0) play(i); };
   const full = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }, keys = document.getElementById('keys'), bar = document.getElementById('bar'), frame = canvas.parentNode, sound = () => { document.getElementById('sound').textContent = CALL.mute() ? 'Sound on' : 'Sound off'; tell(document.getElementById('sound').textContent === 'Sound on' ? 'Sound is off' : 'Sound is on'); };
   const DO = { back: () => back(), next: () => next(), replay, sound, full, keys: () => keys.classList.toggle('on') }; let sleep = 0;
   const wakeBar = () => { frame.classList.add('awake'); clearTimeout(sleep); sleep = setTimeout(() => frame.classList.remove('awake'), 2200); };
@@ -63,10 +65,13 @@
   tell('Right arrow: next  \u00b7  Left arrow: back  \u00b7  F: full screen  \u00b7  H: all keys'); const where = document.getElementById('where');
   const loop = now => {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
-    live += dt; flow += dt * flowSpeed(t); if (t < goal) { const before = t, sound = rate === 1 ? CALL.story() : null; t = Math.min(goal, before + dt * (sound === null ? rate : 1 + Math.min(0.3, Math.max(-0.3, 3 * (sound - before - dt))))); }      // gently follows the sound
+    const real = last ? Math.min(0.5, (now - last) / 1000) : 0, dt = Math.min(0.05, real); last = now; live += dt; flow += dt * flowSpeed(t);
+    if (t < goal) {                                                          // while somebody talks, the pictures follow the voice, also on a slow computer
+      const voice = rate === 1 ? CALL.story() : null, off = voice === null ? 0 : voice - t - real;
+      t = Math.min(goal, voice === null ? t + dt * rate : Math.max(t, Math.abs(off) > 0.15 ? voice : t + real * (1 + Math.min(0.3, Math.max(-0.3, 3 * off)))));
+    }
     const at = 1 + STOPS.findIndex(s => s.t >= goal - 1e-3) + ' / ' + STOPS.length; if (where.textContent !== at) where.textContent = at;
-    CALL.follow(t); story.clock(t, live); story.draw(t, live, flow);
+    CALL.follow(t, t < goal && rate === 1); story.clock(t, live); story.draw(t, live, flow);
   };
   requestAnimationFrame(loop); window.story = Object.assign(story, { at: () => ({ t, goal }) });
 })();

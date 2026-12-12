@@ -72,7 +72,7 @@ const AGENT = { make(THREE, kit) {
       float rim = 1.-step(length(r), R-.9)*step(m.x,b.x-1.)*step(m.y,b.y-1.);
       vec3 c = vec3(.004,.085,.14);
       if (rim > .5) c = uLight;
-      vec2 q = g-uLook; q.x = abs(q.x)-14.; float h = floor(8.*uEye*(1.-uBlink)+.5), x = abs(q.x), y = abs(q.y);
+      vec2 q = g-floor(uLook*clamp((b.x-22.)/4.,0.,1.)+.5); q.x = abs(q.x)-14.; float h = floor(8.*uEye*(1.-uBlink)+.5), x = abs(q.x), y = abs(q.y);
       float eye = step(x,5.)*step(y,h); if (h > 3. && x+(y-h) > 3.5) eye = 0.;                           // corners cut in steps
       
       vec3 white = vec3(.97,.995,1.);
@@ -127,8 +127,8 @@ const AGENT = { make(THREE, kit) {
     core.position.set(HEART[0], HEART[1] + chest, -1.7); core.u.uShow.value = ease(span(gap, 0.25, 1)); core.u.uBeat.value = Math.max(hit(0.1, 0.42), 0.75 * hit(0.5, 0.5)); core.u.uTurn.value = live * 1.1; core.u.uHeart.value = clamp(api.heartAlpha);
     heart.x = group.position.x + HEART[0]; heart.y = group.position.y + HEART[1] + chest;
     // arms slide out from behind the chest; the left one waves once
-    const ar = ease(span(k, 0.66, 0.95)), hi = ease(span(live, 2.45, 2.95)) * (1 - ease(span(live, 4.35, 4.95))) * ease(span(k, 0.86, 0.97)) * (1 - gap); armL.visible = armR.visible = ar > 0.002;
-    const swing = 0.30 * Math.sin((live - 2.95) * 8.4) * ease(span(live, 2.8, 3.1)) * (1 - ease(span(live, 4.2, 4.5)));
+    const ar = ease(span(k, 0.66, 0.95)), wt = api.wave || live, hi = ease(span(wt, 2.45, 2.95)) * (1 - ease(span(wt, 4.35, 4.95))) * ease(span(k, 0.86, 0.97)) * (api.wave ? 1 : 1 - gap); armL.visible = armR.visible = ar > 0.002;
+    const swing = 0.30 * Math.sin((wt - 2.95) * 8.4) * ease(span(wt, 2.8, 3.1)) * (1 - ease(span(wt, 4.2, 4.5)));
     [[armL, -1], [armR, 1]].forEach(([m, s]) => { const o = mix(-6.2, 0, ar), g = mix(0.55, 1, ar), w = s < 0 ? hi : 0, x = s * (16.2 + o + door) - 0.5 * w, y = -3.6 + chest + 0.9 * w, q = -1.139 - 3.05 * w - swing * w, len = 8.37 * g;
       const dir = s < 0 ? Math.cos(q) : -Math.cos(q); m.shape(capsule([x, y], [x + dir * len, y + Math.sin(q) * len], 1.75 * g), mix(-3.4, -1.2, ar), 1.3, 1.7 * g, 1); });
     // head: the D slides up along its slanted gap first and turns when it is free
@@ -147,7 +147,7 @@ const AGENT = { make(THREE, kit) {
     const u = face.u; face.position.set(0, -0.3, mix(0.025, 3.1, vol) + 0.06); face.visible = k > 0.6;
     u.uLine.value = ease(span(k, 0.64, 0.78)); u.uOpen.value = ease(span(k, 0.73, 0.89)); u.uEye.value = ease(span(k, 0.83, 0.97));
     const c1 = (live + 0.4) % 3.7, c2 = (live + 1.3) % 8.9, bl = c => c > 2.6 && c < 2.84 ? Math.sin((c - 2.6) / 0.24 * Math.PI) : 0;
-    u.uHappy.value = live > 3.25 && live < 4.35 && idle > 0.99 ? 1 : 0; u.uBlink.value = Math.max(bl(c1), bl(c2), bump((live - 3.13) / 0.24), bump((live - 4.23) / 0.24)) * idle;
+    u.uHappy.value = (api.smile > 0.5 || live > 3.25 && live < 4.35) && idle > 0.99 ? 1 : 0; u.uBlink.value = Math.max(bl(c1), bl(c2), bump((live - 3.13) / 0.24), bump((live - 4.23) / 0.24), bump(api.smile)) * idle;
     const gaze = (a, b) => ease(span(live % 9.7, a, a + 0.18)) * (1 - ease(span(live % 9.7, b, b + 0.18)));   // a look to the name, later one to the other side
     u.uLook.value.set(Math.round(4 * gaze(5.3, 6.7) - 3 * gaze(7.7, 8.6)) * idle, Math.round(1 * gaze(5.3, 6.7)));
     // the light: lifts off first, flies over the head, lands at its side
@@ -161,7 +161,7 @@ const AGENT = { make(THREE, kit) {
     waves.position.set(0, HY - 0.6, -3); waves.u.uT.value = talk * idle * 1.0; waves.u.uLive.value = live; waves.visible = talk * idle > 0.002;
     shadow.position.set(0, -20.2, -4); shadow.u.uK.value = ease(span(k, 0.3, 0.9));
   };
-  const api = { group, update, heart, heartAlpha: 1 };                    // heart: middle and radius in world units when the chest is open; heartAlpha 0: the film has taken it out
+  const api = { group, update, heart, heartAlpha: 1, smile: 0, wave: 0 };                    // heart: middle and radius in world units when the chest is open; heartAlpha 0: the film has taken it out
   update(0, 0, 0, 1);
   return api;
 },

@@ -1,6 +1,7 @@
 'use strict';
-// The call you can hear, with its words popping up while they are spoken. The sound and the exact time of every word are in voices.js, written by cut_voices.py.
-// first = the scammer when she picks up in the first triangle; step = she picks up in the second triangle and Guardian steps in; chart = the call next to the flowchart. On every other slide it is silent.
+// The call you can hear, with its words popping up while they are spoken, and the ringtone. The sounds and the exact time of every word are in voices.js, written by cut_voices.py.
+// ring = the phone rings (both triangles); first = the scammer in the first triangle; step = she picks up in the second triangle and Guardian steps in; chart = the call goes on next to the flowchart.
+// A sound only starts while the story moves forward, so the back key always stops it, and the next key plays that part again from its beginning.
 const CALL = (() => {
   const WHO = { scammer: "Scammer, with Lukas's cloned voice", maria: 'Maria', guardian: 'Guardian, only Maria hears this', ai: "Guardian, in Maria's voice" };
   const SHORT = { scammer: 'Scammer', maria: 'Maria', guardian: 'Guardian to Maria', ai: 'Guardian as Maria' };
@@ -19,44 +20,56 @@ const CALL = (() => {
     await Promise.race([new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 120)))), new Promise(done => setTimeout(done, 600))]);
     box.innerHTML = ''; box.className = 'off'; box.style.opacity = ''; box.offsetWidth; box.style.transition = '';
   }
-  // from, to: the story time in which the call may be heard; zero: the story time at which the sound begins; entry: where a jump to this slide starts
+  // from, to: the story time in which the sound may be heard; zero: the story time at which it begins; stop: the stop this part belongs to
+  const ROUND = 2 * Math.PI / 4.2;                                        // one round of the ringtone = one shake of the phone in the picture
   const plan = () => [
-    { name: 'first', from: START_OF.scene1 + 2.7, to: END_OF.scene1 + 0.02, zero: START_OF.scene1 + 2.95, entry: START_OF.scene1 + 2.3 },
-    { name: 'step', from: START_OF.pickup + 0.001, to: END_OF.guard + 0.02, zero: START_OF.pickup + PICK_UP, entry: START_OF.pickup + 0.001 },
-    { name: 'chart', from: START_OF.chart + 0.001, to: END_OF.chart + 0.02, zero: START_OF.chart + 0.25, entry: START_OF.chart + 0.001 },
+    { id: 'ring 1', name: 'ring', from: moment('in1', 0.25), to: START_OF.scene1 + 2.45, zero: START_OF.scene1 },
+    { id: 'first', name: 'first', from: START_OF.scene1 + 2.7, to: END_OF.scene1 + 0.02, zero: START_OF.scene1 + 2.95, stop: END_OF.scene1 },
+    { id: 'ring 2', name: 'ring', from: moment('in2', 0.25), to: START_OF.freeze + 0.05, zero: START_OF.scene2, brake: true },
+    { id: 'step', name: 'step', from: START_OF.pickup + 0.001, to: END_OF.guard + 0.02, zero: START_OF.pickup + PICK_UP, stop: END_OF.guard },
+    { id: 'chart', name: 'chart', from: START_OF.chart + 0.001, to: END_OF.chart + 0.02, zero: START_OF.chart + 0.25, stop: END_OF.chart },
   ];
-  const time = () => ctx.currentTime - start;
+  let late = 0;                                                            // how much later the loudspeaker plays than the computer thinks
+  const time = () => on.over ? 1e3 : ctx.currentTime - start - late;
   function begin(p, offset) {
-    end(); on = { ...p, ...sounds[p.name] }; shown = {}; box.className = p.name; box.innerHTML = ''; start = ctx.currentTime - offset;
-    gain = ctx.createGain(); gain.connect(master); source = ctx.createBufferSource(); source.buffer = on.sound; source.connect(gain); source.start(Math.max(ctx.currentTime, start), Math.max(0, offset));
+    end(); on = { ...p, ...sounds[p.name] }; if (p.name !== 'ring') { shown = {}; box.className = p.name; box.innerHTML = ''; } start = ctx.currentTime - offset;
+    gain = ctx.createGain(); gain.gain.value = p.name === 'ring' ? 0.9 : 1; gain.connect(master); source = ctx.createBufferSource(); source.buffer = on.sound; source.connect(gain);
+    if (p.name === 'ring') { source.loop = true; source.start(0, ((offset % ROUND) + ROUND) % ROUND); } else source.start(Math.max(ctx.currentTime, start), Math.max(0, offset));
   }
-  function end() { if (!on) return; const g = gain, s = source; g.gain.setTargetAtTime(0, ctx.currentTime, 0.04); setTimeout(() => { s.stop(); g.disconnect(); }, 250); box.className = on.name + ' off'; on = null; }
-  function follow(t) {
-    if (!ctx || !box) return; places = places || plan(); const p = places.find(p => t >= p.from && t <= p.to);
-    if ((p && p.name) !== (on && on.name)) { end(); if (p && ctx.state === 'running') begin(p, t - p.zero); }
-    if (on) show(time());
+  function silence(brake) { if (!source) return; const g = gain, s = source, now = ctx.currentTime; source = null; if (brake) s.playbackRate.setTargetAtTime(0.25, now, 0.12); g.gain.setTargetAtTime(0, now, brake ? 0.13 : 0.03); setTimeout(() => { try { s.stop(); } catch (e) { } g.disconnect(); }, brake ? 900 : 250); }
+  function end() { if (!on) return; silence(on.brake && !leaving); if (on.name !== 'ring') box.className = on.name + ' off'; on = null; }
+  let leaving = false;
+  function follow(t, forward) {
+    if (!ctx || !box) return; places = places || plan(); late += (Math.min(0.35, ctx.outputLatency || 0) - late) * 0.1;
+    const p = places.find(p => t >= p.from && t <= p.to);
+    if (on && (!p || p.id !== on.id)) end();
+    if (!on && p && forward && ctx.state === 'running') begin(p, t - p.zero);
+    if (on && on.name !== 'ring') show(time());
   }
-  const SLOT = [1, 1, 0, 2, 3, 0];                                        // next to the flowchart: the place of every line; 0 = at the house, 1 to 3 = on the scammer's side
+  const SLOT = [1, 0, 2, 3];                                        // next to the flowchart: the place of every line; 0 = at the house, 1 to 3 = on the scammer's side
+  const size = words => { const n = words.map(w => w[0]).join(' ').length; return n > 32 ? ' two' : n > 26 ? ' long' : ''; };
   function show(now) {
     const chart = on.name === 'chart', heard = on.lines.map((l, n) => ({ l, n })).filter(x => now >= x.l.begin), last = heard[heard.length - 1]; if (!last) return;
     if (!chart && now > last.l.end + (last.n === on.lines.length - 1 ? 1 : 0.4)) { if (box.firstChild) { shown = {}; box.innerHTML = ''; } return; }
     const visible = chart ? Object.values(Object.fromEntries(heard.map(x => [SLOT[x.n], x]))) : [last];      // both conversations stay on the screen next to the flowchart
     visible.forEach(({ l, n }) => {
-      const part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part, slot = chart ? 'slot' + SLOT[n] : 'one'; if (shown[slot] === key) return;
+      const part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.05).length - 1), key = n + '/' + part, slot = chart ? 'slot' + SLOT[n] : 'one'; if (shown[slot] === key) return;
       const same = (shown[slot] || '').startsWith(n + '/'), old = box.querySelector('.' + slot), b = document.createElement('div'); shown[slot] = key; if (old) old.remove();
-      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}${!chart && l.parts[part].map(w => w[0]).join(' ').length > 26 ? ' long' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
+      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}${chart ? '' : size(l.parts[part])}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
       l.parts[part].forEach(([word, at, important]) => { const w = document.createElement('span'); w.textContent = word; w.dataset.at = at; if (important) w.className = 'key'; b.querySelector('p').append(w, ' '); }); box.append(b);
     });
-    box.querySelectorAll('span:not(.on)').forEach(w => { if (now >= +w.dataset.at - 0.02) w.classList.add('on'); });
+    box.querySelectorAll('span:not(.on)').forEach(w => { if (now >= +w.dataset.at - 0.03) w.classList.add('on'); });
   }
   return {
-    ready, follow, again: end, mute: () => { quiet = !quiet; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); return quiet; }, wake: () => { if (ctx && ctx.state !== 'running') ctx.resume(); },
-    story: () => on ? on.zero + time() : null,                              // the pictures follow the sound, so they cannot drift apart
-    entry: stop => { if (!ctx || !sounds.chart) return null; places = places || plan(); const p = places.find(p => Math.abs(p.to - 0.02 - stop) < 1e-6); return p ? p.entry : null; },
-    // a second key press while the scammer still talks: straight to Guardian's first words
-    skip: () => { if (on && on.name === 'chart') { begin(places.find(q => q.name === 'chart'), on.sound.duration + 1); return true; } if (!on || on.name !== 'step') return false; const p = on, l = p.lines.find(l => l.who === 'guardian'); if (time() >= l.begin) return false; begin(places.find(q => q.name === 'step'), l.begin - 0.05); return true; },
-    level: () => on ? on.level[Math.floor(time() * 50)] || 0 : 0,
-    speaks: () => { if (!on) return 0; const now = time(), l = on.lines.find(l => now >= l.begin && now <= l.end); return l && (l.who === 'guardian' || l.who === 'ai') ? on.level[Math.floor(now * 50)] || 0 : 0; },
-    state: () => ({ place: on && on.name, time: on ? time() : 0, sound: ctx && ctx.state, length: on ? on.sound.duration : 0, lines: on ? on.lines : [] }),
+    ready, follow, wake: () => { if (ctx && ctx.state !== 'running') ctx.resume(); },
+    stop: () => { leaving = true; end(); leaving = false; },                 // at once, for the back key and for jumps
+    mute: () => { quiet = !quiet; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); return quiet; },
+    story: () => { const s = on && on.name !== 'ring' && !on.over ? on.zero + time() : null; return s === null || s > on.to ? null : s; },      // the pictures follow the voices, so they cannot drift apart
+    talks: stop => { places = places || plan(); return places.some(p => p.stop && Math.abs(p.stop - stop) < 1e-6); },      // does this stop have a conversation?
+    // a second key press while somebody talks: silence, and the last picture of this part; next to the flowchart the conversation stays readable
+    finish: () => { if (!on) return false; if (on.name === 'chart') { silence(); on.over = true; } else end(); return true; },
+    level: () => on && !on.over ? on.level[Math.floor(time() * 50)] || 0 : 0,
+    speaks: () => { if (!on || on.over || on.name === 'ring') return 0; const now = time(), l = on.lines.find(l => now >= l.begin && now <= l.end); return l && (l.who === 'guardian' || l.who === 'ai') ? on.level[Math.floor(now * 50)] || 0 : 0; },
+    state: () => ({ place: on && on.id, time: on ? time() : 0, sound: ctx && ctx.state, length: on ? on.sound.duration : 0, lines: on ? on.lines : [], late }),
   };
 })();

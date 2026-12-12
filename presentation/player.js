@@ -29,8 +29,8 @@
   let t = 0, goal = STOPS[0].t, rate = 1, live = 0, flow = 0, last = 0, note = 0, pressed = 0, away = false;
   const fit = () => { const w = Math.min(innerWidth, innerHeight * 16 / 9), px = Math.min(1920, Math.round(w * Math.min(devicePixelRatio || 1, 2))); canvas.style.width = w + 'px'; canvas.style.height = w * 9 / 16 + 'px'; story.size(px, Math.round(px * 9 / 16)); };
   const tell = text => { hint.textContent = text; hint.classList.add('on'); clearTimeout(note); note = setTimeout(() => hint.classList.remove('on'), 2600); };
-  const next = () => {                                                      // a second press within 0.7 s does nothing (bouncing clicker), a later one finishes the move quickly
-    const now = performance.now(); if (t < goal - 1e-4) { if (now - pressed > 700) rate = Math.max(rate, (goal - t) / 0.4); return; }
+  const next = () => {                                                      // a second press within 0.3 s does nothing (bouncing clicker), a later one finishes the move quickly
+    const now = performance.now(); if (t < goal - 1e-4) { if (now - pressed > 300) rate = Math.max(rate, (goal - t) / 0.4); return; }
     const s = STOPS.find(s => s.t > t + 1e-3); if (s) { goal = s.t; rate = 1; pressed = now; }
   };
   const jump = s => { veil.width = canvas.width; veil.height = canvas.height; story.draw(t, live, flow); veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = 'opacity .3s'; veil.style.opacity = 0; t = goal = s.t; rate = 1; story.clock(t, live, true); };

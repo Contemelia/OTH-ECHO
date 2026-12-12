@@ -2,18 +2,20 @@
 
 A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck's mountains that becomes morning at the end. Our name OTH-ECHO, written like the InnValley logo, turns into a timeline with START at 2026. The line runs to 2036, where a scam call happens inside the first World Direct triangle. Then it goes back to today, into the past with three news reports, and on to a second 2036 with Guardian. Both triangles merge into the World Direct logo, and the logo becomes our agent.
 
-**Open it:** double-click `index.html` (Chrome or Edge, no internet needed). Full screen: `F`.
+**Open it:** double-click `guardian_story.html` in Chrome or Edge. Everything is inside this one file, so it needs no other file and no internet. Full screen: `F`.
+
+`index.html` shows the same page from the single source files. After every change to them, run `python one_file.py`, which writes `guardian_story.html` again.
 
 | Key | What it does |
 |---|---|
-| Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.7 s finishes the move quickly |
+| Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.3 s finishes the move quickly |
 | Left arrow | one stop back |
 | 1 to 9, 0 | jump to stop 1 to 10. With Shift: 1 to 7 jump to stop 11 to 17 |
 | Home | start again |
 
 ## On stage
 
-- Copy the whole `presentation` folder to the pitch laptop and go through the story once. Close other heavy programs.
+- Copy `guardian_story.html` to the pitch laptop and go through the story once. Close other heavy programs.
 - The page has no sound yet.
 - If the live demo runs in between: open the page and the demo in two separate Chrome windows, press F11 in each, and change with Alt+Tab. Full screen with `F` ends when another tab comes to the front.
 - The page waits at every stop as long as you want. If something goes wrong, a number key brings you back to the right stop.
@@ -22,23 +24,23 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 
 | Stop | Picture | Story time |
 |---|---|---|
-| 1 | `<OTH>` `<\ECHO>` in the look of the InnValley logo | 1.4 |
-| 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 3.8 |
-| 3 | The START logo points at today, 2026 | 6.4 |
-| 4 | The line runs to 2036, the first World Direct triangle points at it | 10.95 |
-| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there | 17.95 |
-| 6 | Back out and back to START, 2026. The first future turns grey | 22.05 |
-| 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 24.45, 26.35, 28.25 |
-| 10 | Today again | 30.65 |
-| 11 | A second line runs to another 2036 and the second triangle | 34.7 |
-| 12 | Inside the second triangle: the same call, **paused** before it is picked up | 39.8 |
-| 13 | Guardian jumps out of the phone, opens a shield over her and answers in her place. The room has its colours again inside the shield | 42.2 |
-| 14 | Out again, both triangles visible, the first one grey | 44.1 |
-| 15 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 50.8 |
-| 16 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 53.8 |
-| 17 | Its chest opens, the heart flies out, comes apart and becomes the network that shows how Guardian works: listens, looks for scam patterns, decides, protects | 59.3 |
+| 1 | `<OTH>` `<\ECHO>` in the look of the InnValley logo | 0.8 |
+| 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 2.0 |
+| 3 | The START logo points at today, 2026 | 3.4 |
+| 4 | The line runs to 2036, the first World Direct triangle points at it | 5.7 |
+| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there | 11.8 |
+| 6 | Back out and back to START, 2026. The first future turns grey | 14.0 |
+| 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 16.4, 18.3, 20.2 |
+| 10 | Today again | 22.6 |
+| 11 | A second line runs to another 2036 and the second triangle | 24.8 |
+| 12 | Inside the second triangle: the same call, **paused** before it is picked up | 29.0 |
+| 13 | Guardian jumps out of the phone, opens a shield over her and answers in her place. The room has its colours again inside the shield | 31.4 |
+| 14 | Out again, both triangles visible, the first one grey | 32.45 |
+| 15 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 35.55 |
+| 16 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 37.05 |
+| 17 | Its chest opens, the heart flies out, comes apart and becomes the network that shows how Guardian works: listens, looks for scam patterns, decides, protects | 40.45 |
 
-The moves alone take about 49 seconds, the two scenes inside the triangles 5 and 5.5 seconds. Both scenes are stand-ins until the scripts are built in.
+The moves alone take about 30 seconds, the two scenes inside the triangles 5 and 5.5 seconds. Both scenes are stand-ins until the scripts are built in.
 
 The split on the way to stop 11 can be shown in two ways. `CURVED` near the top of `story.js` switches between two soft curves (`true`, how it is now) and two straight lines (`false`). Both start at START, 2026. With `SPLIT` the two curves can run together for a while first, for example `2 * YEAR`.
 

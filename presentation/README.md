@@ -10,13 +10,17 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 |---|---|
 | Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.3 s finishes the move quickly |
 | Left arrow | one stop back |
-| 1 to 9, 0 | jump to stop 1 to 10. With Shift: 1 to 7 jump to stop 11 to 17 |
+| 1 to 9, 0 | jump to stop 1 to 10. With Shift: 1 to 9 jump to stop 11 to 19 |
+| R | play this stop again |
+| M | sound on and off |
+| H | list of all keys. Moving the mouse shows a control bar for two seconds |
+| Home, End | first stop, last stop |
 | Home | start again |
 
 ## On stage
 
 - Copy `guardian_story.html` to the pitch laptop and go through the story once. Close other heavy programs.
-- The page plays the call at stops 5 and 13. Turn the sound of the laptop up and try it on the loudspeakers of the hall. The next key press stops the voices.
+- The page plays the call at stops 5, 13 and 15. Turn the sound of the laptop up and try it on the loudspeakers of the hall. The next key press stops the voices.
 - If the live demo runs in between: open the page and the demo in two separate Chrome windows, press F11 in each, and change with Alt+Tab. Full screen with `F` ends when another tab comes to the front.
 - The page waits at every stop as long as you want. If something goes wrong, a number key brings you back to the right stop.
 
@@ -28,17 +32,19 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 | 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 2.0 |
 | 3 | The START logo points at today, 2026 | 3.4 |
 | 4 | The line runs to 2036, the first World Direct triangle points at it | 5.7 |
-| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there. The scammer's first line plays (4.5 seconds), the words pop up as they are spoken, then it is silent | 11.8 |
+| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there. The scammer's first line plays (3 seconds, three bubbles), the words pop up as they are spoken, then it is silent | 11.8 |
 | 6 | Back out and back to START, 2026. The first future turns grey | 14.0 |
 | 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 16.4, 18.3, 20.2 |
 | 10 | Today again | 22.6 |
 | 11 | A second line runs to another 2036 and the second triangle | 24.8 |
 | 12 | Inside the second triangle: the same call, **paused** before it is picked up | 29.0 |
-| 13 | She picks up and the whole call plays, 1.6 times as fast (15 seconds). Guardian jumps out of the phone, lands on his first words, opens a shield over her and takes over the call. The room has its colours again inside the shield. The next key press stops the sound | 36.43 |
-| 14 | Out again, both triangles visible, the first one grey | 37.48 |
-| 15 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 40.58 |
-| 16 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 42.08 |
-| 17 | Its chest opens, the heart flies out, comes apart and becomes the network that shows how Guardian works: listens, looks for scam patterns, decides, protects. | 45.48 |
+| 13 | She picks up, the scammer asks for money (1.8 seconds). Guardian jumps out of the phone, lands on his first words and opens a shield over her. The room has its colours again inside the shield | 33.38 |
+| 14 | The camera leaves the house backwards through the window. The house stands in the Alps, she is still on the phone in the window, and the empty flowchart builds up next to it | 35.98 |
+| 15 | The flowchart runs in time with the call (9 seconds): every sign lights up on the word that raises it, the confidence rises to 99 percent, above 85 Guardian takes over. He talks to Maria (left) and as Maria to the scammer (right), saves the evidence and alerts police, bank and cybercrime unit | 45.75 |
+| 16 | Out again, both triangles visible, the first one grey | 46.80 |
+| 17 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 49.90 |
+| 18 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 51.40 |
+| 19 | The parts of the flowchart fly into its heart. From there its light goes to the houses of a valley, every house gets a shield, and scam calls break at the shields | 56.20 |
 
 The moves alone take about 30 seconds, the two scenes inside the triangles 5 and 5.5 seconds. Both scenes are stand-ins until the scripts are built in.
 
@@ -70,7 +76,9 @@ If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` t
 | `inside.js` | The two scenes inside the triangles: living room, woman, phone. This is the file to change when the scripts are there |
 | `news.js` | The three news cards in the past. Their words come from [facts.md](facts.md) |
 | `agent.js` | The agent made from the parts of the World Direct logo. `update(k, live, talk, alpha, open)`: `k` 0 = logo, 1 = agent, `talk` 1 = it speaks, `open` 1 = the chest is open |
-| `mind.js` | The heart that becomes the network, with all its words. The four steps and the six patterns are the ones of our scam detector |
+| `house.js` | The house from outside and the live flowchart: Marshal's architecture in five steps, signs, weights and the limit of 85 from `../prototype/public/detector.js` |
+| `ending.js` | The ending: the flowchart drives Guardian, Guardian protects the valley |
+| `mind.js` | The network that was the ending before, not used any more |
 | `sky.js` | The background of the story: the glowing orb over the mountains, night and morning, and its colours (`LOOKS`) |
 | `orb.js` | The calm orb alone, used by `flow.html` |
 | `call.js` | Plays the call and lets the words pop up. The pictures follow the sound |

@@ -4,7 +4,7 @@
 const CALL = (() => {
   const WHO = { scammer: "Scammer, with Lukas's cloned voice", maria: 'Maria', guardian: 'Guardian, only Maria hears this', ai: "Guardian, in Maria's voice" };
   const SHORT = { scammer: 'Scammer', maria: 'Maria', guardian: 'Guardian to Maria', ai: 'Guardian as Maria' };
-  let master = null, quiet = false, ctx = null, box = null, on = null, source = null, gain = null, start = 0, shown = '', places = null; const sounds = {};
+  let master = null, quiet = false, ctx = null, box = null, on = null, source = null, gain = null, start = 0, shown = {}, places = null; const sounds = {};
   async function ready(frame) {
     if (typeof VOICES === 'undefined') return;
     box = document.createElement('div'); box.id = 'say'; frame.appendChild(box); ctx = new AudioContext(); master = ctx.createGain(); master.connect(ctx.destination);
@@ -27,7 +27,7 @@ const CALL = (() => {
   ];
   const time = () => ctx.currentTime - start;
   function begin(p, offset) {
-    end(); on = { ...p, ...sounds[p.name] }; shown = ''; box.className = p.name; box.innerHTML = ''; start = ctx.currentTime - offset;
+    end(); on = { ...p, ...sounds[p.name] }; shown = {}; box.className = p.name; box.innerHTML = ''; start = ctx.currentTime - offset;
     gain = ctx.createGain(); gain.connect(master); source = ctx.createBufferSource(); source.buffer = on.sound; source.connect(gain); source.start(Math.max(ctx.currentTime, start), Math.max(0, offset));
   }
   function end() { if (!on) return; const g = gain, s = source; g.gain.setTargetAtTime(0, ctx.currentTime, 0.04); setTimeout(() => { s.stop(); g.disconnect(); }, 250); box.className = on.name + ' off'; on = null; }
@@ -36,14 +36,18 @@ const CALL = (() => {
     if ((p && p.name) !== (on && on.name)) { end(); if (p && ctx.state === 'running') begin(p, t - p.zero); }
     if (on) show(time());
   }
+  const SLOT = [1, 1, 0, 2, 3, 0];                                        // next to the flowchart: the place of every line; 0 = at the house, 1 to 3 = on the scammer's side
   function show(now) {
-    const l = [...on.lines].reverse().find(l => now >= l.begin); if (!l) return; const n = on.lines.indexOf(l), part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part;
-    const chart = on.name === 'chart', slot = chart ? ' slot' + [1, 1, 0, 2, 3, 0][n] : '';
-    if (!chart && now > l.end + (n === on.lines.length - 1 ? 1 : 0.4)) { if (shown) { shown = ''; box.innerHTML = ''; } return; }
-    if (key !== shown) { const same = shown.startsWith(n + '/'); shown = key; if (chart) { const old = box.querySelector('.' + slot.trim()); if (old) old.remove(); } else box.innerHTML = '';      // next to the flowchart both conversations stay on the screen
-      const b = document.createElement('div'); b.className = `bubble ${l.who}${same ? ' same' : ''}${slot}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; box.append(b); b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who]; const p = b.querySelector('p');
-      l.parts[part].forEach(([word, at, important]) => { const s = document.createElement('span'); s.textContent = word; s.dataset.at = at; if (important) s.className = 'key'; p.append(s, ' '); }); }
-    box.querySelectorAll('span:not(.on)').forEach(s => { if (now >= +s.dataset.at - 0.02) s.classList.add('on'); });
+    const chart = on.name === 'chart', heard = on.lines.map((l, n) => ({ l, n })).filter(x => now >= x.l.begin), last = heard[heard.length - 1]; if (!last) return;
+    if (!chart && now > last.l.end + (last.n === on.lines.length - 1 ? 1 : 0.4)) { if (box.firstChild) { shown = {}; box.innerHTML = ''; } return; }
+    const visible = chart ? Object.values(Object.fromEntries(heard.map(x => [SLOT[x.n], x]))) : [last];      // both conversations stay on the screen next to the flowchart
+    visible.forEach(({ l, n }) => {
+      const part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part, slot = chart ? 'slot' + SLOT[n] : 'one'; if (shown[slot] === key) return;
+      const same = (shown[slot] || '').startsWith(n + '/'), old = box.querySelector('.' + slot), b = document.createElement('div'); shown[slot] = key; if (old) old.remove();
+      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
+      l.parts[part].forEach(([word, at, important]) => { const w = document.createElement('span'); w.textContent = word; w.dataset.at = at; if (important) w.className = 'key'; b.querySelector('p').append(w, ' '); }); box.append(b);
+    });
+    box.querySelectorAll('span:not(.on)').forEach(w => { if (now >= +w.dataset.at - 0.02) w.classList.add('on'); });
   }
   return {
     ready, follow, again: end, mute: () => { quiet = !quiet; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); return quiet; }, wake: () => { if (ctx && ctx.state !== 'running') ctx.resume(); },

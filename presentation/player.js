@@ -12,7 +12,7 @@
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
     window.addEventListener('unhandledrejection', e => log('ERROR ' + (e.reason && e.reason.stack || e.reason)));
     story.size(w, w * 9 / 16);
-    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
+    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'The house from outside': 1.0, 'Guardian protects the valley': 4.0, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
     const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
     for (const stop of STOPS) {

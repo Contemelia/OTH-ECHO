@@ -18,11 +18,11 @@ body { display: grid; place-items: center; }
 #hint.on { opacity: 1; }
 /* the controls: only there while the mouse moves; the list of keys opens with H */
 #frame.awake { cursor: default; }
-#bar, #keys { position: absolute; left: 50%; font: 600 16px/1.2 'Titillium Web', sans-serif; color: #dcebf7; background: rgba(0, 24, 41, .92); opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap; z-index: 5; }
-#bar { bottom: 2.4%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px 8px; border: 2px solid #1d4c70; }
+#bar, #keys { position: absolute; left: 50%; font: 600 calc(5.4 * var(--p))/1.2 'Titillium Web', sans-serif; color: #dcebf7; background: rgba(0, 24, 41, .95); opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap; z-index: 5; }
+#bar { bottom: 2.4%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(1 * var(--p)); padding: calc(1.5 * var(--p)) calc(2 * var(--p)); border: 2px solid #1d4c70; }
 #frame.awake #bar, #keys.on { opacity: 1; pointer-events: auto; }
-#bar button { all: unset; cursor: pointer; padding: 7px 12px; } #bar button:hover { background: #006EAD; color: #fff; } #bar b { color: #AFCA0B; font-weight: 700; margin-right: 6px; } #where { padding: 0 12px; color: #8fb6d6; min-width: 3.4em; text-align: center; }
-#keys { top: 50%; transform: translate(-50%, -50%); border: 2px solid #AFCA0B; padding: 22px 30px; display: grid; grid-template-columns: auto auto; gap: 9px 26px; font-size: 19px; } #keys b { color: #AFCA0B; font-weight: 700; }
+#bar button { all: unset; cursor: pointer; padding: calc(2 * var(--p)) calc(4 * var(--p)); } #bar button:hover { background: #006EAD; color: #fff; } #bar b { color: #AFCA0B; font-weight: 700; margin-right: calc(1.6 * var(--p)); } #where { padding: 0 calc(3 * var(--p)); color: #8fb6d6; min-width: 3.4em; text-align: center; }
+#keys { top: 50%; transform: translate(-50%, -50%); border: 2px solid #AFCA0B; padding: calc(8 * var(--p)) calc(11 * var(--p)); display: grid; grid-template-columns: auto auto; gap: calc(3.4 * var(--p)) calc(10 * var(--p)); font-size: calc(7.4 * var(--p)); } #keys b { color: #AFCA0B; font-weight: 700; }
 /* the words of the call: --p is one small pixel of the picture */
 #say { position: absolute; inset: 0; line-height: 1.12; pointer-events: none; overflow: hidden; font-family: 'Titillium Web', sans-serif; transition: opacity .25s; }
 #say.off { opacity: 0; }

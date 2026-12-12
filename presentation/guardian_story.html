@@ -18,11 +18,11 @@ body { display: grid; place-items: center; }
 #hint.on { opacity: 1; }
 /* the controls: only there while the mouse moves; the list of keys opens with H */
 #frame.awake { cursor: default; }
-#bar, #keys { position: absolute; left: 50%; font: 600 16px/1.2 'Titillium Web', sans-serif; color: #dcebf7; background: rgba(0, 24, 41, .92); opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap; z-index: 5; }
-#bar { bottom: 2.4%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px 8px; border: 2px solid #1d4c70; }
+#bar, #keys { position: absolute; left: 50%; font: 600 calc(5.4 * var(--p))/1.2 'Titillium Web', sans-serif; color: #dcebf7; background: rgba(0, 24, 41, .95); opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap; z-index: 5; }
+#bar { bottom: 2.4%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(1 * var(--p)); padding: calc(1.5 * var(--p)) calc(2 * var(--p)); border: 2px solid #1d4c70; }
 #frame.awake #bar, #keys.on { opacity: 1; pointer-events: auto; }
-#bar button { all: unset; cursor: pointer; padding: 7px 12px; } #bar button:hover { background: #006EAD; color: #fff; } #bar b { color: #AFCA0B; font-weight: 700; margin-right: 6px; } #where { padding: 0 12px; color: #8fb6d6; min-width: 3.4em; text-align: center; }
-#keys { top: 50%; transform: translate(-50%, -50%); border: 2px solid #AFCA0B; padding: 22px 30px; display: grid; grid-template-columns: auto auto; gap: 9px 26px; font-size: 19px; } #keys b { color: #AFCA0B; font-weight: 700; }
+#bar button { all: unset; cursor: pointer; padding: calc(2 * var(--p)) calc(4 * var(--p)); } #bar button:hover { background: #006EAD; color: #fff; } #bar b { color: #AFCA0B; font-weight: 700; margin-right: calc(1.6 * var(--p)); } #where { padding: 0 calc(3 * var(--p)); color: #8fb6d6; min-width: 3.4em; text-align: center; }
+#keys { top: 50%; transform: translate(-50%, -50%); border: 2px solid #AFCA0B; padding: calc(8 * var(--p)) calc(11 * var(--p)); display: grid; grid-template-columns: auto auto; gap: calc(3.4 * var(--p)) calc(10 * var(--p)); font-size: calc(7.4 * var(--p)); } #keys b { color: #AFCA0B; font-weight: 700; }
 /* the words of the call: --p is one small pixel of the picture */
 #say { position: absolute; inset: 0; line-height: 1.12; pointer-events: none; overflow: hidden; font-family: 'Titillium Web', sans-serif; transition: opacity .25s; }
 #say.off { opacity: 0; }
@@ -1618,7 +1618,7 @@ const VOICES = {"first": {"lines": [{"who": "scammer", "begin": 0.03, "end": 3.0
 const CALL = (() => {
   const WHO = { scammer: "Scammer, with Lukas's cloned voice", maria: 'Maria', guardian: 'Guardian, only Maria hears this', ai: "Guardian, in Maria's voice" };
   const SHORT = { scammer: 'Scammer', maria: 'Maria', guardian: 'Guardian to Maria', ai: 'Guardian as Maria' };
-  let master = null, quiet = false, ctx = null, box = null, on = null, source = null, gain = null, start = 0, shown = '', places = null; const sounds = {};
+  let master = null, quiet = false, ctx = null, box = null, on = null, source = null, gain = null, start = 0, shown = {}, places = null; const sounds = {};
   async function ready(frame) {
     if (typeof VOICES === 'undefined') return;
     box = document.createElement('div'); box.id = 'say'; frame.appendChild(box); ctx = new AudioContext(); master = ctx.createGain(); master.connect(ctx.destination);
@@ -1641,7 +1641,7 @@ const CALL = (() => {
   ];
   const time = () => ctx.currentTime - start;
   function begin(p, offset) {
-    end(); on = { ...p, ...sounds[p.name] }; shown = ''; box.className = p.name; box.innerHTML = ''; start = ctx.currentTime - offset;
+    end(); on = { ...p, ...sounds[p.name] }; shown = {}; box.className = p.name; box.innerHTML = ''; start = ctx.currentTime - offset;
     gain = ctx.createGain(); gain.connect(master); source = ctx.createBufferSource(); source.buffer = on.sound; source.connect(gain); source.start(Math.max(ctx.currentTime, start), Math.max(0, offset));
   }
   function end() { if (!on) return; const g = gain, s = source; g.gain.setTargetAtTime(0, ctx.currentTime, 0.04); setTimeout(() => { s.stop(); g.disconnect(); }, 250); box.className = on.name + ' off'; on = null; }
@@ -1650,14 +1650,18 @@ const CALL = (() => {
     if ((p && p.name) !== (on && on.name)) { end(); if (p && ctx.state === 'running') begin(p, t - p.zero); }
     if (on) show(time());
   }
+  const SLOT = [1, 1, 0, 2, 3, 0];                                        // next to the flowchart: the place of every line; 0 = at the house, 1 to 3 = on the scammer's side
   function show(now) {
-    const l = [...on.lines].reverse().find(l => now >= l.begin); if (!l) return; const n = on.lines.indexOf(l), part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part;
-    const chart = on.name === 'chart', slot = chart ? ' slot' + [1, 1, 0, 2, 3, 0][n] : '';
-    if (!chart && now > l.end + (n === on.lines.length - 1 ? 1 : 0.4)) { if (shown) { shown = ''; box.innerHTML = ''; } return; }
-    if (key !== shown) { const same = shown.startsWith(n + '/'); shown = key; if (chart) { const old = box.querySelector('.' + slot.trim()); if (old) old.remove(); } else box.innerHTML = '';      // next to the flowchart both conversations stay on the screen
-      const b = document.createElement('div'); b.className = `bubble ${l.who}${same ? ' same' : ''}${slot}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; box.append(b); b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who]; const p = b.querySelector('p');
-      l.parts[part].forEach(([word, at, important]) => { const s = document.createElement('span'); s.textContent = word; s.dataset.at = at; if (important) s.className = 'key'; p.append(s, ' '); }); }
-    box.querySelectorAll('span:not(.on)').forEach(s => { if (now >= +s.dataset.at - 0.02) s.classList.add('on'); });
+    const chart = on.name === 'chart', heard = on.lines.map((l, n) => ({ l, n })).filter(x => now >= x.l.begin), last = heard[heard.length - 1]; if (!last) return;
+    if (!chart && now > last.l.end + (last.n === on.lines.length - 1 ? 1 : 0.4)) { if (box.firstChild) { shown = {}; box.innerHTML = ''; } return; }
+    const visible = chart ? Object.values(Object.fromEntries(heard.map(x => [SLOT[x.n], x]))) : [last];      // both conversations stay on the screen next to the flowchart
+    visible.forEach(({ l, n }) => {
+      const part = Math.max(0, l.parts.filter(p => now >= p[0][1] - 0.02).length - 1), key = n + '/' + part, slot = chart ? 'slot' + SLOT[n] : 'one'; if (shown[slot] === key) return;
+      const same = (shown[slot] || '').startsWith(n + '/'), old = box.querySelector('.' + slot), b = document.createElement('div'); shown[slot] = key; if (old) old.remove();
+      b.className = `bubble ${l.who} ${slot}${same ? ' same' : ''}`; b.innerHTML = '<b class="who"></b><div class="edge"><p></p></div><i class="tail"></i>'; b.querySelector('.who').textContent = (chart ? SHORT : WHO)[l.who];
+      l.parts[part].forEach(([word, at, important]) => { const w = document.createElement('span'); w.textContent = word; w.dataset.at = at; if (important) w.className = 'key'; b.querySelector('p').append(w, ' '); }); box.append(b);
+    });
+    box.querySelectorAll('span:not(.on)').forEach(w => { if (now >= +w.dataset.at - 0.02) w.classList.add('on'); });
   }
   return {
     ready, follow, again: end, mute: () => { quiet = !quiet; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); return quiet; }, wake: () => { if (ctx && ctx.state !== 'running') ctx.resume(); },
@@ -1718,7 +1722,7 @@ const HOUSE = { make(THREE) {
   const TAKE = said(1, 'tell') + 0.4, EVIDENCE = [['Markovi\u0107', said(4, 'markovi\u0107')], ['5 pm', said(4, 'five')]], REPORT = [['Police', said(5, 'police')], ['Bank', said(5, 'bank')], ['Cybercrime unit', said(5, 'cybercrime')]];
   const score = now => Math.min(99, SIGNS.reduce((n, [, at, w]) => n + w * sm(now, at, at + 0.3), 0));
   const box = (x, y, w, h, fill, edge, line = 1.25) => { const st = (X, Y, A, B, col) => { q.fillStyle = col; q.fillRect(X + 2, Y, A - 4, B); q.fillRect(X + 1, Y + 1, A - 2, B - 2); q.fillRect(X, Y + 2, A, B - 4); }; st(x, y, w, h, edge); st(x + line, y + line, w - 2 * line, h - 2 * line, fill); };
-  const text = (s, x, y, size, col = '#fff', align = 'left', weight = 700) => { q.font = `${weight} ${size}px "Titillium Web"`; q.textAlign = align; q.textBaseline = 'middle'; q.fillStyle = col; q.fillText(s, x, y); };
+  const text = (s, x, y, size, col = '#fff', align = 'left', weight = 700, room = 0) => { q.font = `${weight} ${size}px "Titillium Web"`; if (room && q.measureText(s).width > room) q.font = `${weight} ${size * room / q.measureText(s).width}px "Titillium Web"`; q.textAlign = align; q.textBaseline = 'middle'; q.fillStyle = col; q.fillText(s, x, y); };
   const grown = (x, y, k, f) => { if (k <= 0) return; q.save(); q.translate(x, y); q.scale(k, k); q.translate(-x, -y); q.globalAlpha = cl(k * 1.6); f(); q.restore(); };
   // a line with small squares that run along it; k = how much of it is there
   const wire = (pts, k, col, live, speed = 26) => { if (k <= 0) return; const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), all = seg.reduce((a, b) => a + b, 0), long = all * cl(k), at = d => { let i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++]; const f = cl(d / seg[i]); return [mix(pts[i][0], pts[i + 1][0], f), mix(pts[i][1], pts[i + 1][1], f)]; };
@@ -1736,10 +1740,10 @@ const HOUSE = { make(THREE) {
     grown(435, 27, b(0), () => { box(396, 10, 78, 34, panel, RED); hood(401, 19, 1.25); text('Scammer', 422, 22.5, 10); text('cloned voice', 422, 34, 7.5, '#ff9a9e', 'left', 600); });
     grown(310, 27, b(1), () => { box(248, 10, 124, 34, panel, talk ? LIGHT : dim); text('Listens to the call', 254, 20, 10); for (let i = 0; i < 28; i++) { const h = 1 + (talk && now < 1e2 ? level * 13 : 0.6) * Math.abs(Math.sin(i * 1.7 + live * 9) * Math.sin(i * 0.6 - live * 5)); q.fillStyle = LIGHT; q.fillRect(255 + i * 4, 35 - h / 2, 2.4, h); } });
     grown(310, 76, b(2), () => { box(248, 52, 124, 48, panel, now > SIGNS[0][1] ? LIGHT : dim); text('Finds the signs of a scam', 254, 60.5, 9);
-      SIGNS.forEach(([name, at], i) => { const x = 251 + (i % 3) * 40, y = 67 + Math.floor(i / 3) * 16, k = pop(now, at, at + 0.28), hot = now >= at; q.save(); if (hot) { const s = 1 + 0.35 * (1 - sm(now, at, at + 0.35)); q.translate(x + 19, y + 7); q.scale(s, s); q.translate(-x - 19, -y - 7); } box(x, y, 38, 14, hot ? RED : '#062a44', hot ? '#ffb3b6' : '#1d4c70', 0.8); text(name, x + 19, y + 7.2, 7.6, hot ? '#fff' : '#7fa5c4', 'center'); q.restore(); }); });
+      SIGNS.forEach(([name, at], i) => { const x = 251 + (i % 3) * 40, y = 67 + Math.floor(i / 3) * 16, k = pop(now, at, at + 0.28), hot = now >= at; q.save(); if (hot) { const s = 1 + 0.35 * (1 - sm(now, at, at + 0.35)); q.translate(x + 19, y + 7); q.scale(s, s); q.translate(-x - 19, -y - 7); } box(x, y, 38, 14, hot ? RED : '#062a44', hot ? '#ffb3b6' : '#1d4c70', 0.8); text(name, x + 19, y + 7.2, 7.8, hot ? '#fff' : '#7fa5c4', 'center', 700, 33); q.restore(); }); });
     grown(310, 124, b(3), () => { const hit = now > TAKE - 0.1; box(248, 108, 124, 32, panel, hit ? LIME : now > SIGNS[0][1] ? LIGHT : dim); text('Confidence', 254, 118, 10); text(Math.round(sure) + ' %', 366, 118, 14, hit ? LIME : sure > 1 ? '#fff' : '#7fa5c4', 'right'); q.fillStyle = '#062a44'; q.fillRect(254, 128, 112, 7); q.fillStyle = hit ? LIME : sure > 50 ? RED : LIGHT; q.fillRect(254, 128, 112 * sure / 100, 7); q.fillStyle = '#fff'; q.fillRect(254 + 112 * 0.85, 126, 1.4, 11); });
     grown(310, 168, b(4), () => { const s = 1 + 0.12 * Math.sin(Math.PI * cl((now - TAKE) / 0.4)); q.translate(310, 168); q.scale(s, s); q.translate(-310, -168); if (on) { q.globalAlpha = 0.16 + 0.07 * Math.sin(live * 4); q.fillStyle = LIME; q.fillRect(243, 143, 134, 50); q.globalAlpha = 1; } box(248, 148, 124, 40, panel, on ? LIME : dim, on ? 2 : 1.25); guardian(256, 155, 1.35, on ? 1 : 0); text('Takes over', 286, 162.5, 12.5, on ? LIME : '#7fa5c4'); text('speaks as Maria', 286, 176, 8.6, on ? '#fff' : '#587f9f', 'left', 600); });
-    grown(310, 228, b(5), () => { const go = now > EVIDENCE[0][1]; box(248, 196, 124, 64, panel, go ? LIME : dim); text('Saves the evidence', 254, 205, 9); const chip = (name, at, x, y, w) => { const hot = now >= at, s = hot ? 1 + 0.35 * (1 - sm(now, at, at + 0.35)) : 1; q.save(); q.translate(x + w / 2, y + 7); q.scale(s, s); q.translate(-x - w / 2, -y - 7); box(x, y, w, 14, hot ? LIME : '#062a44', hot ? '#e4f28a' : '#1d4c70', 0.8); text(name, x + w / 2, y + 7.2, 7.8, hot ? NAVY : '#7fa5c4', 'center'); q.restore(); };
+    grown(310, 223, b(5), () => { const go = now > EVIDENCE[0][1]; box(248, 196, 124, 54, panel, go ? LIME : dim); text('Saves the evidence', 254, 205, 9); const chip = (name, at, x, y, w) => { const hot = now >= at, s = hot ? 1 + 0.35 * (1 - sm(now, at, at + 0.35)) : 1; q.save(); q.translate(x + w / 2, y + 7); q.scale(s, s); q.translate(-x - w / 2, -y - 7); box(x, y, w, 14, hot ? LIME : '#062a44', hot ? '#e4f28a' : '#1d4c70', 0.8); text(name, x + w / 2, y + 7.2, 7.8, hot ? NAVY : '#7fa5c4', 'center'); q.restore(); };
       chip(now >= EVIDENCE[0][1] ? EVIDENCE[0][0] : 'Name', EVIDENCE[0][1], 252, 212, 42); chip(now >= EVIDENCE[1][1] ? EVIDENCE[1][0] : 'Time', EVIDENCE[1][1], 297, 212, 30); text('and alerts', 331, 219.5, 8.6, go ? '#fff' : '#7fa5c4'); chip(...REPORT[0], 252, 231, 29); chip(...REPORT[1], 283, 231, 25); chip(...REPORT[2], 310, 231, 58); });
   }
 
@@ -2403,7 +2407,7 @@ function flowSpeed(t) {
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
     window.addEventListener('unhandledrejection', e => log('ERROR ' + (e.reason && e.reason.stack || e.reason)));
     story.size(w, w * 9 / 16);
-    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
+    const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'The house from outside': 1.0, 'Guardian protects the valley': 4.0, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
     const frames = []; let t = 0, live = 0, flow = 0; const dt = 1 / fps;
     for (const stop of STOPS) {

@@ -27,16 +27,24 @@ A moving 3D page for the pitch. It starts with the InnValley logo, turns into a 
 | 9 | Out again, both triangles visible, the first one grey |
 | 0 | Everything moves to the middle and becomes the World Direct logo |
 
-The moves alone take about 30 seconds. Both scenes inside the triangles are stand-ins (5 and 3 seconds).
+The moves alone take about 30 seconds, the two scenes inside the triangles 5 and 3 seconds. Both scenes are stand-ins until the scripts are built in.
 
-## Open parts, free to take
+The split at stop 7 exists in two versions. `CURVED` near the top of `story.js` switches between two straight lines (`false`) and one line that divides into two soft curves (`true`).
 
-1. **Script for triangle 1:** what happens in the call without our solution. Who calls, what do they say, what is lost? Write it as short steps with seconds, 15 to 20 seconds in total.
-2. **Script for triangle 2:** starts with exactly the same call and stops before the pick-up. What does the speaker say while it is paused, and where does the live demo start?
-3. **Words for the speaker:** 3 minutes in total, one or two sentences per stop.
-4. **Demo:** see part 4 of [docs/architecture.md](../docs/architecture.md). It can start right at stop 8 or after the World Direct logo.
+## What is still open
 
-Please write the scripts as text files in this folder (`script_triangle_1.md`, `script_triangle_2.md`, `speech.md`). Numbers and cases with sources are in [facts.md](facts.md).
+Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the two triangles are in [script_triangle_1.md](script_triangle_1.md) and [script_triangle_2.md](script_triangle_2.md), numbers and cases with sources in [facts.md](facts.md), and the live demo in [poc](../poc/README.md). The demo can start at stop 8, while the call is paused.
+
+## How to change the scenes inside the triangles
+
+`inside.js` gives the story two scenes, `without` and `with`. Each one has a `length` in seconds and a function `update(t, live, frozen)`:
+
+- `t` is the time in the scene. It runs from about -2 (the phone already rings while we fly in) to `length`.
+- `live` is the same clock, but it keeps running while the story waits at the stop. Use it for breathing, blinking and the call time.
+- `frozen` goes from 0 to 1 at the pause (only in `with`).
+- It returns `phase`, 0 to 1: where the light behind is in its ring. 0 = no ring.
+
+If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` too (`scene1`, `scene2`). Everything after it moves along.
 
 ## Files
 

@@ -4,7 +4,7 @@ Pull `development` before you start. Put your name next to a task when you take 
 
 | # | Task | Who | State |
 |---|---|---|---|
-| 1 | Timeline fork as a smooth two-way spline (see below) | Emranul (or his Claude session) | open |
+| 1 | Timeline fork as a smooth two-way spline (see below) | Emranul | built: set `CURVED = true` in `presentation/story.js`. Emranul decides if it stays on |
 | 2 | Triangle 1 script: the call **without** Guardian | Afraaz | draft in `presentation/script_triangle_1.md` |
 | 3 | Triangle 2 script plus the takeover call | Afraaz | draft in `presentation/script_triangle_2.md` |
 | 4 | Voice the scripts in ElevenLabs (voices and audio tags are in the scripts) | open | open |

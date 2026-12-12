@@ -7,8 +7,9 @@ const INSIDE = {
     const PERIOD = 1.3;   // one ring and the silence after it, in seconds
     const PRESS = 2.6;    // the button is touched
     const R = 0.7;        // radius of the two buttons
-    const SCREEN = { w: 3.5, h: 7.36, r: 0.42, px: 220 };  // px = pixels per unit
-    const SPOT = { x: 0.88, y: -1.75 };                     // lime button on the phone
+    const SCREEN = { w: 3.62, h: 7.36, r: 0.42, px: 220 };  // px = pixels per unit
+    const SPOT = { x: 0.9, y: -1.75 };                      // lime button on the phone
+    const RED = -0.8;                                       // red button, same height
 
     const clamp = (x) => Math.min(1, Math.max(0, x));
     const mix = (a, b, k) => a + (b - a) * k;
@@ -19,8 +20,8 @@ const INSIDE = {
 
     // the old lady and her chair in the colours of the theme
     const LADY = {
-      a: '#C6D0DB', h: blue, s: '#F6C29C', t: '#DB8F6B', k: '#0E2436', g: blue, e: '#0E2436', w: '#FFFFFF',
-      c: blue, C: dark, p: light, r: '#FFFFFF', R: '#C8504D', o: '#A9C6DE', m: '#FFFFFF', n: '#0E2436',
+      a: '#D3DCE6', h: blue, s: '#F6C29C', t: '#DF9C78', b: '#F09A88', k: '#0E2436', g: light, e: '#0E2436', w: '#FFFFFF',
+      c: blue, C: '#005488', p: light, q: '#94BCE0', r: '#FFFFFF', R: '#C8504D', o: dark, m: '#FFFFFF', n: '#0E2436',
     };
 
     // ---------- materials ----------
@@ -30,9 +31,13 @@ const INSIDE = {
         float side = .52 + .3 * dot(n.xy, vec2(-.5, .86));
         return c * mix(vec3(.22, .36, .5), vec3(1.), mix(side, 1., smoothstep(.55, .95, n.z)));
       }
-      vec3 calm(vec3 c) {                              // drained: calm grey blue
-        float l = dot(c, vec3(.3, .59, .11));
-        return mix(c, mix(vec3(.12, .2, .29), vec3(.62, .71, .8), l), drain);
+      vec3 calm(vec3 c) {                              // drained: calm grey blue, warm colours darker
+        float l = dot(c, vec3(.3, .32, .38)) * (1. - .1 * clamp((c.r - c.b) * 2.5, 0., 1.));
+        return mix(c, mix(vec3(.1, .19, .28), vec3(.64, .74, .84), smoothstep(.1, 1., l)), drain);
+      }
+      float rounded(vec2 p, vec3 box) {                // distance to a rounded rectangle: half width, half height, corner
+        vec2 q = abs(p) - box.xy + box.z;
+        return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - box.z;
       }`;
 
     const solid = (color, drain) => new THREE.ShaderMaterial({
@@ -43,23 +48,25 @@ const INSIDE = {
         void main() { gl_FragColor = vec4(calm(lit(color, normalize(vN))), 1.); }`,
     });
 
-    // One box per pixel. fx = (pose, delay, part): pose 0 always there, 1 first pose, 2 second pose;
-    // part 1 = eye (gets skin colour when she blinks), 2 = open mouth (gets lip colour when it closes).
+    // One box per pixel: x, y, d (depth), color. For a second pose also color2, d2 and
+    // kind: 0 stays, 1 leaves, 2 arrives; wait: when its turn comes (0 to 0.8).
+    // part: 1 = eye (skin colour when she blinks), 2 = open mouth (skin colour when it closes).
     const cubes = (cells, size, drain, seam = 0.2) => {
       const geometry = new THREE.BoxGeometry(1, 1, 1);
-      const fx = new Float32Array(cells.length * 3);
+      const fx = new Float32Array(cells.length * 4), tint = new Float32Array(cells.length * 3);
       const uniforms = { drain, pose: { value: 0 }, blink: { value: 0 }, shut: { value: 0 },
-        lid: { value: new THREE.Color(LADY.s) }, lip: { value: new THREE.Color(LADY.R) } };
+        skin: { value: new THREE.Color(LADY.s) } };
       const mesh = new THREE.InstancedMesh(geometry, new THREE.ShaderMaterial({
         uniforms,
-        vertexShader: `attribute vec3 fx; uniform float pose, blink, shut; uniform vec3 lid, lip;
+        vertexShader: `attribute vec4 fx; attribute vec3 tint; uniform float pose, blink, shut; uniform vec3 skin;
           varying vec3 vN, vC; varying vec2 vCell;
           void main() {
-            float s = 1., k = smoothstep(fx.y, fx.y + .5, pose);
-            if (fx.x > 1.5) s = k; else if (fx.x > .5) s = 1. - k;
+            float k = smoothstep(fx.y, fx.y + .2, pose);
+            float s = fx.x > 1.5 ? k : fx.x > .5 ? 1. - k : 1., grow = mix(1., fx.w, k);
             vec4 p = instanceMatrix * vec4(position * s, 1.);
-            float deep = length(instanceMatrix[2].xyz);
-            vN = normal; vC = fx.z > 1.5 ? mix(instanceColor, lip, shut) : mix(instanceColor, lid, fx.z * blink);
+            p.z *= grow;
+            float deep = length(instanceMatrix[2].xyz) * grow;
+            vN = normal; vC = mix(mix(instanceColor, tint, k), skin, fx.z > 1.5 ? shut * k : fx.z * blink);
             vCell = uv * (abs(normal.x) > .5 ? vec2(deep, 1.) : abs(normal.y) > .5 ? vec2(1., deep) : vec2(1.));
             gl_Position = projectionMatrix * modelViewMatrix * p;
           }`,
@@ -75,9 +82,11 @@ const INSIDE = {
       cells.forEach((c, i) => {
         mesh.setMatrixAt(i, m.makeScale(1, 1, c.d).setPosition(c.x, c.y, c.d / 2));
         mesh.setColorAt(i, color.set(c.color));
-        fx.set([c.pose || 0, c.wait || 0, c.part || 0], i * 3);
+        color.set(c.color2 || c.color).toArray(tint, i * 3);
+        fx.set([c.kind || 0, c.wait || 0, c.part || 0, (c.d2 || c.d) / c.d], i * 4);
       });
-      geometry.setAttribute('fx', new THREE.InstancedBufferAttribute(fx, 3));
+      geometry.setAttribute('fx', new THREE.InstancedBufferAttribute(fx, 4));
+      geometry.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 3));
       mesh.scale.setScalar(size);
       mesh.frustumCulled = false;
       return mesh;
@@ -102,9 +111,9 @@ const INSIDE = {
       g.fillStyle = color; g.fillRect(0, 0, w, h);
       g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(w / 2 - 140, -60, 280, 122, 40); g.fill();   // notch
       g.fillStyle = dark; g.beginPath(); g.roundRect(w / 2 - 50, 20, 100, 14, 7); g.fill();
-      if (small) write(g, small, w / 2, 300, 600, 84, '#CFE4F5');
-      write(g, 'Unknown', w / 2, 476, 700, 162, '#FFFFFF');
-      write(g, 'number', w / 2, 634, 700, 162, '#FFFFFF');
+      if (small) write(g, small, w / 2, 322, 600, 102, '#DCEBF8');
+      write(g, 'Unknown', w / 2, 508, 700, 170, '#FFFFFF');
+      write(g, 'number', w / 2, 672, 700, 170, '#FFFFFF');
     });
     const incoming = display(dark, 'Incoming call');
     const running = display(blue, '');
@@ -121,56 +130,60 @@ const INSIDE = {
     });
     const icons = { red: icon('#E5383B', 0), lime: icon(lime, -Math.PI * 0.75) };
 
-    const outline = (w, h, r) => {
-      const s = new THREE.Shape(), x = w / 2, y = h / 2;
-      s.moveTo(-x + r, -y).lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0)
-        .lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2)
-        .lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI)
-        .lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
-      return s;
+    const outline = (w, h, r) => {        // rounded rectangle, 15 points for each corner
+      const points = [];
+      for (let i = 0; i < 60; i++) {
+        const c = Math.floor(i / 15), a = (c + (i % 15) / 14) * Math.PI / 2;
+        points.push(new THREE.Vector2(
+          (c === 0 || c === 3 ? 1 : -1) * (w / 2 - r) + r * Math.cos(a),
+          (c < 2 ? 1 : -1) * (h / 2 - r) + r * Math.sin(a)));
+      }
+      return new THREE.Shape(points);
     };
 
     // ---------- figures ----------
-    const sit = kit.SPRITES.figures.grandma_sit.rows.slice();
-    const call = kit.SPRITES.figures.grandma_call.rows.slice();
-    // the old receiver becomes a small white smartphone
+    // a hair, h band, s skin, t its shadow, b cheeks, g glasses, e pupil, c C chair, p dress, q sleeves, r slippers, m n small phone
+    const sit = [
+      '...........aaaa...........', '..........aaaaaa..........', '......ccccaaaaaacccc......', '....ccccaaahhhhaaacccc....',
+      '...ccccaaaaaaaaaaaacccc...', '..ccccaaaaaaaaaaaaaacccc..', '..ccCCaaaassssssaaaaCCcc..', '..ccCCaassssssssssaaCCcc..',
+      '..ccCCasgggssssgggsaCCcc..', '..ccCCagwweggggwwegaCCcc..', '..ccCCagwwegssgwwegaCCcc..', '..ccCCasgggsttsgggsaCCcc..',
+      '..ccCCasbbssssssbbsaCCcc..', '..ccCCCsssRssssRsssCCCcc..', '..ccCCCCsssRRRRsssCCCCcc..', '..ccCCCCCssssssssCCCCCcc..',
+      '.ccccCCCpwwttttwwpCCCcccc.', 'cccccqqpppwwttwwpppqqccccc', 'cccccqqqpppwwwwpppqqqccccc', 'ccCCcqqqppppppppppqqqcCCcc',
+      'ccCCcqqqqppppppppqqqqcCCcc', 'ccCCcpqqqqssssssqqqqpcCCcc', 'ccCCccpqqqssttssqqqpccCCcc', 'ccCCccppppppppppppppccCCcc',
+      'ccCCccppppppppppppppccCCcc', 'cccccccccsssccsssccccccccc', 'ccccccCCrrrrCCrrrrCCcccccc', '..ooo...rrrr..rrrr...ooo..',
+    ];
+    const call = sit.slice();             // with the small phone at her ear
     [
-      '....ccaaaaaaaaaaaaaanmm...', '...cccaaaassssssaaaanmm...', '..ccccaassssssssssaanmmc..',
-      '..ccCCaskkksssskkksanmmc..', '..ccCCakwkwkkkkwkwkanmssss', '..ccCCakwkwksskwkwkanmttss',
-      '..ccCCaskkksttskkksanmssss', '..ccCCasttssssssttsanmttss', '..ccCCCssssRkkRssssCnmssss',
-      '..ccCCCCsssRRRRsssCCnmssss', '..ccCCCCCssssssssCCCnmpppp', '.ccccCCCpwwsssswwpCCCppppp',
+      '..ccccaaaaaaaaaaaaaanmmc..', '..ccCCaaaassssssaaaanmmc..', '..ccCCaassssssssssaanmmc..', '..ccCCasgggssssgggsanmmc..',
+      '..ccCCagwewggggwewganmssss', '..ccCCagwewgssgwewganmttss', '..ccCCasgggsttsgggsanmssss', '..ccCCasbbssssssbbsanmttss',
+      '..ccCCCssssRkkRssssCnmssss', '..ccCCCCsssRRRRsssCCnmssss', '..ccCCCCCssssssssCCCnmqqqq', '.ccccCCCpwwttttwwpCCCqqqqq',
+      'cccccqqpppwwttwwpppqqqqqqq', 'cccccqqqpppwwwwpppqqqqqqqq', 'ccCCcqqqpppppppppppqqqqqqq', 'ccCCcqqqqppppppppppqqqqqqc',
+      'ccCCcpqqqqssspppppppqqqqcc', 'ccCCccpqqqsstpppppppccCCcc',
     ].forEach((row, i) => { call[5 + i] = row; });
 
-    // blue glasses; she looks at the big phone, later straight ahead
-    const eyes = (rows, open) => {
-      for (let j = 8; j < 12; j++) rows[j] = rows[j].slice(0, 7) + rows[j].slice(7, 19).replace(/k/g, 'g') + rows[j].slice(19);
-      for (const j of [9, 10]) rows[j] = rows[j].slice(0, 8) + open + rows[j].slice(11, 15) + open + rows[j].slice(18);
-      return rows;
-    };
-    eyes(sit, 'wwe'); eyes(call, 'wew');
-
     const depth = (q, j, i) => {          // how far a pixel stands out, in cubes
-      if (q === 'o') return 2;
-      if (j > 24) return q === 'r' ? 4.4 : q === 's' ? 3.8 : 3.4;
-      if (q === 'c' || q === 'C') return j < 16 ? (q === 'c' ? 2.2 : 1.4) : (q === 'c' ? 4 : 3.6);
-      if (i > 19 && j > 4 && 'mnstp'.includes(q)) return 'st'.includes(q) ? 4.4 : 3.9;
-      if (j > 18 && 'st'.includes(q)) return 4;
-      if (j > 7 && j < 12 && 'gwe'.includes(q)) return q === 'g' ? 4.2 : 3.8;
-      if ('ah'.includes(q)) return j < 4 ? 2.6 : 3.1;
-      return q === 'p' ? 3 : 3.5;
+      const skin = q === 's' || q === 't';
+      if (q === 'c' || q === 'C') return j < 16 ? (q === 'c' ? 2.2 : 1.6) : (q === 'c' ? 4 : 3.7);
+      if (j > 22) return { o: 2, r: 5.2, p: 4.8 }[q] || 4.2;                     // lap, legs, slippers
+      if (i > 19 && j > 4) return skin ? 4.6 : 4;                               // arm with the small phone
+      if (j > 15) return skin ? (j > 19 ? 4.9 : 2.9) : q === 'q' ? 4.3 : 3.2;     // hands, neck, sleeves, dress
+      if (j > 7 && j < 12 && 'gwe'.includes(q)) return q === 'g' ? 4.2 : 3.8;   // glasses
+      if (q === 'a' || q === 'h') return j < 4 ? 2.6 : 3.1;
+      return 3.5;
     };
     const ladyCells = [];
     sit.forEach((row, j) => [...row].forEach((q, i) => {
-      const o = call[j][i], x = i - 12.5, y = 27.5 - j;
-      const wait = 0.5 * clamp((28 - j) / 28);
-      const put = (p, pose) => p !== '.' && ladyCells.push({
-        x, y, d: depth(p, j, i), color: LADY[p], pose, wait, part: j > 8 && j < 11 && (p === 'w' || p === 'e') && i < 19 ? 1 : p === 'k' && j === 13 ? 2 : 0,
+      const o = call[j][i], first = q === '.' ? o : q, then = o === '.' ? q : o;
+      if (first === '.') return;
+      ladyCells.push({
+        x: i - 12.5, y: 27.5 - j, d: depth(first, j, i), d2: depth(then, j, i), color: LADY[first], color2: LADY[then],
+        kind: q === '.' ? 2 : o === '.' ? 1 : 0, wait: 0.8 * clamp((24 - j) / 20),
+        part: 'we'.includes(q) && j < 12 ? 1 : 'Rk'.includes(o) && j === 13 ? 2 : 0,
       });
-      if (o === q) put(q, 0); else { put(q, 1); put(o, 2); }
     }));
 
     // the hand: fingertip at the origin, the sleeve runs out of the picture
-    const handRows = kit.SPRITES.figures.hand.rows.concat(Array(12).fill('..pppppppp..'));
+    const handRows = kit.SPRITES.figures.hand.rows.map((row) => row.replace(/p/g, 'q')).concat(Array(12).fill('..qqqqqqqq..'));
     const handCells = [];
     handRows.forEach((row, j) => [...row].forEach((q, i) => q !== '.' && handCells.push({
       x: i - 3.5, y: -0.5 - j, d: q === 'k' ? 2.4 : 3, color: j === 12 ? '#FFFFFF' : LADY[q],
@@ -178,7 +191,7 @@ const INSIDE = {
 
     const pauseCells = [];
     for (let j = 0; j < 13; j++) for (const i of [0, 1, 2, 3, 7, 8, 9, 10]) {
-      pauseCells.push({ x: i - 5, y: j - 6, d: 3, color: '#FFFFFF', pose: 2, wait: 0.3 * j / 12 });
+      pauseCells.push({ x: i - 5, y: j - 6, d: 2, color: '#FFFFFF', kind: 2, wait: 0.6 * j / 12 });
     }
 
     // ---------- one scene ----------
@@ -198,13 +211,13 @@ const INSIDE = {
       // the phone
       const phone = new THREE.Group();
       phone.position.set(3.8, 0, 0);
-      phone.rotation.y = -0.5;
+      phone.rotation.y = -0.42;
       const rest = new THREE.Group();                            // shakes inside the phone group
       phone.add(rest);
       scene.add(phone);
-      const W = SCREEN.w + 0.34, H = SCREEN.h + 0.38, edge = 0.08;
+      const W = SCREEN.w + 0.32, H = SCREEN.h + 0.38, edge = 0.08;
       const body = new THREE.Mesh(new THREE.ExtrudeGeometry(outline(W - 2 * edge, H - 2 * edge, 0.5), {
-        depth: 0.5, bevelThickness: edge, bevelSize: edge, bevelSegments: 5, curveSegments: 14,
+        depth: 0.5, bevelThickness: edge, bevelSize: edge, bevelSegments: 5,
       }).translate(0, 0, -0.5 - edge), solid('#FFFFFF', drain));
       const key = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.2).translate(W / 2, 1.5, -0.3), solid(light, drain));
       rest.add(body, key);
@@ -223,13 +236,13 @@ const INSIDE = {
           uniform vec3 size, lime; varying vec2 vUv, vP;
           void main() {
             vec3 c = texture2D(before, vUv).rgb, n = texture2D(after, vUv).rgb;
-            vec2 q = (vP - vec2(0., .02)) / vec2(2.55, .865) + .5;
+            vec2 q = (vP - vec2(0., -.07)) / vec2(2.55, .865) + .5;
             if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) n = mix(n, vec3(1.), texture2D(time, q).a);
             float d = open - distance(vP, spot);               // the new screen grows out of the button
             c = mix(c, lime, smoothstep(0., .03, d));
             c = mix(c, n, smoothstep(.3, .33, d));
-            vec2 b = abs(vP) - size.xy + size.z;
-            float s = length(max(b, 0.)) + min(max(b.x, b.y), 0.) - size.z;
+            float s = rounded(vP, size);
+            if (s > .06) discard;                              // the square corners of the plane
             gl_FragColor = vec4(calm(mix(c, vec3(1.), smoothstep(-fwidth(s), 0., s))), 1.);
           }`,
       }));
@@ -251,9 +264,17 @@ const INSIDE = {
         rest.add(g);
         return g;
       };
-      const red = button('#E5383B', icons.red, -SPOT.x, drain);
+      const red = button('#E5383B', icons.red, RED, drain);
       const green = button(lime, icons.lime, SPOT.x, never);
-      const THICK = 0.24;
+      // soft light on the screen around the lime button while the rest is drained; hidden together with the button
+      green.add(new THREE.Mesh(new THREE.CircleGeometry(2.3, 48), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { drain, color: { value: new THREE.Color(lime) }, spot: screen.material.uniforms.spot, size: screen.material.uniforms.size },
+        vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `${COMMON} uniform vec3 color, size; uniform vec2 spot; varying vec2 vP;
+          void main() { gl_FragColor = vec4(color, drain * .75 * exp(-3.2 * max(length(vP) - .62, 0.)) * step(rounded(vP + spot, size), 0.)); }`,
+      })));
+      const THICK = 0.18;
       phone.updateMatrixWorld(true);
       const anchor = new THREE.Vector3(SPOT.x, SPOT.y, 0.01 + THICK).applyMatrix4(phone.matrixWorld);
 
@@ -263,7 +284,7 @@ const INSIDE = {
         uniforms: {
           drain, clocks: { value: new THREE.Vector3() }, weights: { value: new THREE.Vector3() },
           stop: { value: stops ? 1e6 : PRESS }, box: { value: new THREE.Vector3(W / 2, H / 2, 0.6) },
-          color: { value: new THREE.Color(light) },
+          color: { value: new THREE.Color('#E4F0FA') },
         },
         vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `${COMMON} uniform vec3 clocks, weights, box, color; uniform float stop; varying vec2 vP;
@@ -273,11 +294,10 @@ const INSIDE = {
             return on * pow(.5 + .5 * cos(6.2832 * (u - .15) / .3), 2.);
           }
           void main() {
-            vec2 q = abs(vP) - box.xy + box.z;
-            float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - box.z;
+            float d = rounded(vP, box);
             float a = weights.x * wave(clocks.x, d) + weights.y * wave(clocks.y, d) + weights.z * wave(clocks.z, d);
             a *= smoothstep(-.1, .1, d) * (1. - smoothstep(.4, 3.1, d));
-            gl_FragColor = vec4(calm(color), a * .85);
+            gl_FragColor = vec4(calm(color), a * .8);
           }`,
       }));
       rings.position.z = -0.5;
@@ -289,8 +309,8 @@ const INSIDE = {
       scene.add(hand);
 
       const pause = cubes(pauseCells, 0.235, never, 0.1);
-      pause.position.set(-0.1, 0.35, 1.2);
-      pause.rotation.set(0.1, -0.32, 0);
+      pause.position.set(0.11, 0.35, 1.2);
+      pause.rotation.set(0.06, -0.2, 0);
       scene.add(pause);
 
       const note = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 0.36), new THREE.MeshBasicMaterial({
@@ -303,6 +323,7 @@ const INSIDE = {
 
       const update = (t, live, frozen = 0) => {
         t = Math.min(t, length);
+        if (!stops) frozen = 0;
         const still = ease(0, 1, frozen), moves = 1 - still;
 
         // the ringing follows t, at the end of the second scene it goes on with live
@@ -315,7 +336,7 @@ const INSIDE = {
         rest.position.x = 0.05 * shake(83);
         rest.position.z = stops ? 0 : -0.22 * ease(PRESS, PRESS + 0.1, t) * (1 - ease(2.8, 3.05, t));
         rings.material.uniforms.clocks.value.set(t, live, 0.94);
-        rings.material.uniforms.weights.value.set((1 - loop) * moves, loop * moves, still);
+        rings.material.uniforms.weights.value.set((1 - loop) * moves, loop * moves, 0.5 * still);
         drain.value = still;
 
         // the hand comes up, waits below the button, touches it, leaves again
@@ -331,16 +352,16 @@ const INSIDE = {
 
         // the buttons and the screen
         const over = stops ? 0 : ease(2.82, 3.15, t);
-        green.scale.set(1, 1, 1).multiplyScalar(Math.max(1e-3, 1 - ease(2.8, 3.02, t) * (stops ? 0 : 1)));
+        green.scale.setScalar(stops ? 1 : Math.max(1e-3, 1 - ease(2.8, 3.02, t)) * (1 - 0.07 * push));
         green.scale.z *= THICK * (1 - 0.75 * push);
-        green.visible = stops || t < 3.02;
+        green.visible = green.scale.x > 0.05;                      // no last pixel left on the screen
         red.scale.set(1, 1, THICK);
-        red.position.x = -SPOT.x * (1 - over);
+        red.position.x = mix(RED, 0.05, over);
         screen.material.uniforms.open.value = stops ? 0 : 8.5 * ease(2.68, 3.25, t);
 
-        // the running call: seconds from t, then from live (same zero as t, or set liveZero)
+        // the running call: seconds from t, and at the end from live, so the time runs on while the story waits
         if (!stops) {
-          const s = 1 + Math.max(0, Math.floor((t < length ? t : Math.max(length, live - result.liveZero)) - 2.8));
+          const s = 1 + Math.max(0, Math.floor((t < length ? t : Math.max(length, live)) - 2.8));
           const text = `${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
           if (text !== label.text) {
             const g = time.image.getContext('2d');
@@ -361,12 +382,14 @@ const INSIDE = {
         lady.rotation.set(0.1, 0.36 + 0.05 * pose, -0.012 * beat - 0.02 * pose);
 
         pause.visible = frozen > 0;
-        pause.material.uniforms.pose.value = clamp(frozen * 1.25);
+        pause.material.uniforms.pose.value = clamp(frozen * 1.4);
         pause.scale.setScalar(0.235 * Math.max(1e-3, pop(frozen)));
-        return { beat };
+        // phase = where the light behind is in its ring, 0 to 1; at the pause one ring stays visible
+        const c = stops ? t + 0.3 * frozen : t;
+        return { beat, phase: stops || t < PRESS ? (c - Math.floor(c / PERIOD) * PERIOD) / PERIOD : 0 };
       };
 
-      const result = { scene, camera, length, update, anchor, anchorRadius: R, liveZero: 0 };
+      const result = { scene, camera, length, update, anchor, anchorRadius: R, button: green };
       return result;
     };
 

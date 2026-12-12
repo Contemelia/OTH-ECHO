@@ -1,34 +1,57 @@
 // The live glowing orb behind the film.
 //   const orb = ORB.make(THREE, renderer);
 //   orb.draw(null, orb.LOOKS.calm, seconds);
+// look = { base, a, b, c, x, y, r, glow, light, beat, grey }
+//   x, y = centre (0,0 middle, 1 = half picture height), r = radius, glow 0..1.5, light 0 dark .. 1 bright,
+//   beat = phase 0..1 of one heartbeat (run it evenly from 0 to 1), grey 0..1
 // The picture depends only on (look, time, size of the target).
 const ORB = {
   make(THREE, renderer) {
 
     // ---------------------------------------------------------------- looks
-    // base = edge colour, a = deep colour, b = bright colour, c = accent rim
-    const REST = { base: '#02131F', a: '#00528A', b: '#3F97DA', c: '#2F86C8',
-                   x: 0, y: 0, r: 0.9, glow: 1, light: 0, beat: 0, grey: 0 };
+    // base = edge colour, a = body colour, b = light colour, c = accent rim
+    const REST = { base: '#02131F', a: '#00609A', b: '#5AA4E0', c: '#1F9BD0',
+                   x: 0, y: 0, r: 0.8, glow: 1, light: 0, beat: 0, grey: 0 };
     const LOOKS = {
       calm:   { ...REST },
-      today:  { ...REST, a: '#0067A6', b: '#6DB3EE', c: '#4C9FE0', r: 0.98, glow: 1.1 },
-      future: { ...REST, a: '#007DBE', b: '#48C4F2', c: '#AFCA0B', r: 1.02, glow: 1.1 },
-      danger: { ...REST, base: '#040F1B', a: '#A3172A', b: '#FF7430', c: '#006EAD', r: 0.92 },
-      safe:   { ...REST, base: '#031A2B', a: '#0073B6', b: '#69B4F0', c: '#AFCA0B', r: 1.06, glow: 1.2 },
-      final:  { ...REST, base: '#031A2B', a: '#0073B6', b: '#69B4F0', c: '#AFCA0B', r: 1.15, light: 1 }
+      today:  { ...REST, a: '#1C7CC4', b: '#5CB4FF', c: '#58A8EA', r: 0.84, glow: 1.04 },
+      future: { ...REST, a: '#0084B4', b: '#2FC8F0', c: '#AFCA0B', r: 0.86 },
+      danger: { ...REST, base: '#080D18', a: '#A81428', b: '#FF8436', c: '#1C86CC', r: 0.82 },
+      safe:   { ...REST, base: '#03233E', a: '#006FC0', b: '#56B4FA', c: '#AFCA0B', r: 0.9, glow: 1.06 },
+      final:  { ...REST, base: '#03233E', a: '#006FC0', b: '#56B4FA', c: '#AFCA0B', r: 1.05, light: 1 }
     };
 
+    // missing fields get the calm values
+    const full = (look) => {
+      const l = {};
+      for (const key in REST) l[key] = look?.[key] ?? REST[key];
+      return l;
+    };
     const rgb = (c) => typeof c === 'string'
       ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
       : [c[0], c[1], c[2]];
 
-    // Blend of two looks. Colours are blended as light, so red to blue does not turn muddy.
+    // Blend of two looks. Colours walk the short way round the hue circle (blue, violet, red) and get
+    // darker half way when the way is long, so there is no pink, brown or grey in between.
+    const toHsv = ([r, g, b]) => {                                  // hue 0..6
+      const v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+      return [!d ? null : v === r ? (g - b) / d : v === g ? 2 + (b - r) / d : 4 + (r - g) / d, v ? d / v : 0, v];
+    };
+    const toRgb = (h, s, v) => [5, 3, 1].map((n) => {
+      const m = (((n + h) % 6) + 6) % 6;
+      return v - v * s * Math.max(0, Math.min(m, 4 - m, 1));
+    });
+    function mixColor(p, q, k) {
+      if (k <= 0 || k >= 1) return k <= 0 ? p : q;
+      const A = toHsv(p), B = toHsv(q), from = A[0] ?? B[0] ?? 0, to = B[0] ?? from;
+      const way = (((to - from + 3) % 6) + 6) % 6 - 3;
+      const off = 4 * k * (1 - k) * (way / 3) ** 2, h = Math.min(1, Math.max(0, (k - 0.2) / 0.6));
+      return toRgb(from + way * h * h * (3 - 2 * h), (A[1] + (B[1] - A[1]) * k) * (1 - 0.25 * off), (A[2] + (B[2] - A[2]) * k) * (1 - 0.5 * off));
+    }
     function mix(lookA, lookB, k) {
-      const A = { ...REST, ...lookA }, B = { ...REST, ...lookB }, out = {};
+      const A = full(lookA), B = full(lookB), out = {};
       for (const key in REST) {
-        if (typeof REST[key] === 'number') { out[key] = A[key] + (B[key] - A[key]) * k; continue; }
-        const p = rgb(A[key]), q = rgb(B[key]);
-        out[key] = p.map((v, i) => Math.sqrt(Math.min(1, Math.max(0, v * v + (q[i] * q[i] - v * v) * k))));
+        out[key] = typeof REST[key] === 'number' ? A[key] + (B[key] - A[key]) * k : mixColor(rgb(A[key]), rgb(B[key]), k);
       }
       return out;
     }
@@ -63,18 +86,17 @@ const ORB = {
         float d = length(p);
         vec3 n = vec3(p * 0.94 / pow(1.0 + pow(d, 5.0), 0.2), 0.0);   // outside the ball the rim goes on
         n.z = sqrt(1.0 - dot(n.xy, n.xy));
-        float t = time * 0.12, spin = time * 0.10;                    // the ball turns slowly while the flow changes
+        float t = time * 0.15, spin = time * 0.12;                    // the ball turns slowly while the flow changes
+        float across = dot(n, vec3(0.48, -0.80, 0.36));               // one wide wave of light runs down through the ball
         n.xz = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * n.xz;
-        vec3 q = n * 0.85 + vec3(3.7, 1.9, 0.0);
+        vec3 q = n * 0.80 + vec3(3.7, 1.9, 0.0);
         vec3 w = vec3(noise(q + vec3(0.0, 0.0, t)),
                       noise(q + vec3(5.2, -t, 1.3)),
                       noise(q + vec3(t, 2.8, 7.1)));
-        vec3 v = q + w * 1.15;
-        float f = noise(v + vec3(t * 0.8, 4.4, 0.0));
-        float g = noise(v * 1.25 + vec3(8.1, t * 0.7, w.x + 2.2));
-        float h = noise(n * 1.1 + vec3(1.7, 9.2, t * 1.1));
-        gl_FragColor = vec4(smoothstep(-0.40, 0.40, f), smoothstep(-0.45, 0.45, g),
-                            smoothstep(-0.5, 0.5, h), 0.5 + 0.5 * w.y);
+        float f = noise(q + w * 0.80 + vec3(t * 0.8, 4.4, 0.0));
+        float g = noise(q * 1.2 + w * 1.3 + vec3(8.1, t * 0.7, 2.2));
+        gl_FragColor = vec4(0.5 + 0.5 * sin(2.8 * across + 3.6 * f + 1.5 * w.x - 3.2 * t),
+                            smoothstep(-0.45, 0.45, g), 0.5 + 0.5 * w.z, 0.5 + 0.5 * w.y);
       }`;
 
     // Full size picture: ball, crescent, halo, ring, bright world, fine dither.
@@ -97,54 +119,52 @@ const ORB = {
         return (one + two) / 1023.0 - 1.0;
       }
       float bell(float x) { return exp(-x * x); }
+      vec3 brighter(vec3 a, vec3 b) { return 0.5 * (a + b + sqrt((a - b) * (a - b) + 0.006)); }   // maximum without a crease
 
       void main() {
         vec4 f = texture2D(flow, vUv);
         vec2 p = ((vUv * 2.0 - 1.0) * aspect - orb.xy) / orb.z;
         float swell = smoothstep(0.0, 0.2, beat) * (1.0 - smoothstep(0.2, 1.0, beat));
-        float breath = 1.0 + 0.012 * sin(time * 0.9) + 0.07 * swell;
+        float breath = 1.0 + 0.02 * sin(time * 0.9) + 0.07 * swell;
         float far = length(p);                                    // round, for the ring
-        float d = far / breath * (1.0 + 0.10 * (f.w - 0.5));      // a little alive, for the ball
+        float d = far / breath * (1.0 + 0.06 * (f.w - 0.5));      // a little alive, for the ball
 
-        // the light comes from the upper left and swings slowly
-        float turn = 2.45 + 0.30 * sin(time * 0.31);
-        vec2 L = vec2(cos(turn), sin(turn));
-        float side = 0.5 + 0.5 * dot(p, L) / sqrt(0.25 + dot(p, p));
+        // the light side is upper left and swings slowly
+        float turn = 2.35 + 0.35 * sin(time * 0.31);
+        float side = 0.5 + 0.5 * dot(p, vec2(cos(turn), sin(turn))) / sqrt(0.25 + dot(p, p));
         float back = 1.0 - side;
 
-        // parts of the orb
-        float edge = mix(0.60, 0.20, side);
-        float body = 1.0 - smoothstep(1.0 - edge, 1.0 + edge * 0.5, d);
-        float volume = mix(0.22, 1.0, smoothstep(0.10, 0.95, side));
-        float crescent = side * side * side * (0.52 * bell((d - 0.94) / 0.12) + 0.40 * bell((d - 0.94) / 0.36));
-        float accent = pow(back, 6.0) * bell((d - 0.96) / 0.13) * (0.50 + 0.45 * f.z);
-        float halo = 0.34 * bell(d / 1.5) + 0.10 * exp(-0.8 * d);
+        // parts of the orb, as amounts of light: 0 = base colour, 0.5 = colour a, 1 = colour b
+        float ball = 1.0 - smoothstep(0.84, 1.08, d);
+        float tone = clamp(0.52 * f.x + 0.16 * f.y + 0.55 * (side - 0.5) + 0.32 * (min(d * d, 1.2) - 0.5) + 0.16, 0.0, 1.0);
+        float inner = (0.20 + 0.68 * tone) * (0.84 + 0.16 * smoothstep(0.1, 0.95, d));       // calmer in the middle, where logos stand
+        float halo = (0.40 + 0.42 * side) * (0.58 * bell((d - 0.95) / 0.60) + 0.42 / (1.0 + 1.3 * d * d * d));
+        float rim = (0.16 + 0.26 * side * side) * bell((d - 0.95) / 0.085) + 0.16 * side * side * bell((d - 0.93) / 0.26);
         float ring = smoothstep(0.0, 0.30, beat) * pow(1.0 - beat, 1.3)
-                   * bell((far - 0.90 - 0.95 * (1.0 - pow(1.0 - beat, 2.0))) / (0.10 + 0.16 * beat));
-        float power = glow * (1.0 + 0.30 * swell);
+                   * bell((far - 0.90 - 0.95 * (1.0 - pow(1.0 - beat, 2.0))) / (0.08 + 0.14 * beat));
+        float accent = pow(back, 4.0) * bell((d - 0.955) / 0.085) * (0.85 + 0.5 * f.z) * (1.0 - smoothstep(0.08, 0.34, light));
+        float power = glow * (1.0 + 0.25 * swell);
 
-        // dark world: deep colour = dim, bright colour = strong, then a soft ceiling for white things in front
-        vec3 stream = mix(colA * 0.45, mix(colA, colB, 0.60) * 0.66, f.x * (0.55 + 0.45 * f.y));
-        vec3 dark = base
-          + power * body * volume * stream
-          + power * crescent * 0.92 * colB
-          + power * accent * 0.56 * colC
-          + power * halo * (0.30 + 1.0 * side) * mix(colA, colB, 0.25) * 0.90
-          + glow * ring * 0.50 * colB;
+        // dark world: one smooth run of colour from base over a to b, then a soft ceiling for white things in front
+        float e = power * (mix(halo, inner, ball) + rim) + 0.55 * glow * ring;
+        e /= pow(1.0 + pow(e, 4.0), 0.25);
+        vec3 dark = (1.0 - e) * (1.0 - e) * base + 2.0 * e * (1.0 - e) * (2.0 * colA - 0.5 * (base + colB)) + e * e * colB;
+        dark = mix(max(dark, 0.0), colC, 0.72 * clamp(accent * power, 0.0, 1.0));
         float y = dot(dark, LUMA);
-        dark *= (y < 0.36 ? y : 0.36 + 0.20 * (1.0 - exp(-(y - 0.36) / 0.20))) / max(y, 1e-4);   // never above 0.56
-        dark = max(mix(vec3(dot(dark, LUMA)), dark, 1.22), 0.0);
+        float cap = y < 0.46 ? y : 0.46 + 0.15 * (1.0 - exp(-(y - 0.46) / 0.15));      // never above 0.61
+        float press = cap / max(y, 1e-4);
+        dark = max(mix(vec3(cap), dark * press, 1.12 + 0.9 * (1.0 - press)), 0.0);     // pale light keeps its colour
 
-        // bright world: white paper with a soft tint
-        vec3 paper = mix(vec3(0.99, 0.995, 1.0), vec3(0.925, 0.955, 0.98), 1.0 - exp(-0.22 * far * far));
-        float tint = power * side * side * bell((d - 1.02) / 0.50) * (0.26 + 0.10 * f.y) + 0.30 * glow * ring;
-        paper *= mix(vec3(1.0), colB, clamp(tint, 0.0, 0.5));
-        paper *= mix(vec3(1.0), colC, clamp(power * back * back * back * bell((d - 1.04) / 0.40) * (0.10 + 0.16 * f.z), 0.0, 0.4));
+        // bright world: a white ball of light with a pale blue glow around it
+        float glowing = smoothstep(0.62, 1.06, d) * (0.10 + 0.32 * (0.35 + 0.35 * side + 0.35 * f.x) * exp(-1.5 * max(d - 1.0, 0.0)));
+        vec3 tint = mix(colB, colC, 0.62 * smoothstep(0.60, 1.0, back) * bell((d - 1.0) / 0.34));
+        vec3 paper = mix(vec3(1.0), tint, clamp(glowing * min(power, 1.5) + 0.22 * glow * ring, 0.0, 0.6));
 
-        // the light grows out of the orb, through sky blue into white
-        float k = clamp(light * 1.7 - 0.7 * (1.0 - exp(-0.45 * far * far)), 0.0, 1.0);
-        vec3 color = mix(dark, max(dark, colB * 1.1), smoothstep(0.0, 0.6, k));
-        color = mix(color, paper, smoothstep(0.3, 1.0, k));
+        // the light grows out of the orb and runs through clean blues: deep, light, white
+        float k = clamp(light * 1.8 - 0.8 * (1.0 - exp(-0.5 * far * far)), 0.0, 1.0);
+        vec3 color = mix(dark, brighter(dark, colA), smoothstep(0.0, 0.30, k));
+        color = mix(color, brighter(color, colB * 1.04), smoothstep(0.10, 0.55, k));
+        color = mix(color, paper, smoothstep(0.40, 1.0, k));
 
         color = mix(color, dot(color, LUMA) * vec3(0.90, 1.01, 1.18), grey);
         gl_FragColor = vec4(color + dither(gl_FragCoord.xy) / 255.0, 1.0);
@@ -173,7 +193,7 @@ const ORB = {
     scene.add(quad);
 
     function draw(target, look, time) {
-      const l = { ...REST, ...look };
+      const l = full(look);
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
       uniforms.aspect.value.set(size.x / size.y, 1);
       uniforms.orb.value.set(l.x, l.y, Math.max(l.r, 0.01));

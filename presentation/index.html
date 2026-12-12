@@ -27,14 +27,14 @@ body { display: grid; place-items: center; }
 #say .edge { background: var(--c); padding: calc(2 * var(--p)); }
 #say p { margin: 0; padding: calc(5 * var(--p)) calc(10 * var(--p)) calc(7 * var(--p)); background: #001f33; color: var(--ink); font-size: calc(21 * var(--p)); font-weight: 700; }
 #say span { display: inline-block; opacity: 0; transform: scale(.2) translateY(60%); }
-#say span.on { opacity: 1; transform: none; animation: say-word .26s cubic-bezier(.2, 1.9, .4, 1); }
-#say span.key { color: var(--c); } #say span.key.on { animation: say-key .42s cubic-bezier(.2, 1.9, .4, 1); }
+#say span.on { opacity: 1; transform: none; animation: say-word .18s cubic-bezier(.2, 1.7, .4, 1); }
+#say span.key { color: var(--c); } #say span.key.on { animation: say-key .26s ease-out; }
 #say .tail { position: absolute; right: calc(-6 * var(--p)); bottom: calc(10 * var(--p)); width: calc(6 * var(--p)); height: calc(6 * var(--p)); background: linear-gradient(var(--c), var(--c)) 0 0 / 66% 100% no-repeat, linear-gradient(var(--c), var(--c)) 100% 50% / 34% 34% no-repeat; }
 #say .scammer, #say .guardian, #say .ai { left: auto; right: calc(162 * var(--p)); min-width: calc(84 * var(--p)); }      /* next to the phone */
 #say .maria .tail, #say .guardian .tail, #say .ai .tail { right: auto; bottom: calc(-6 * var(--p)); left: calc(118 * var(--p)); background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 66% no-repeat, linear-gradient(var(--c), var(--c)) 50% 100% / 34% 34% no-repeat; }
 #say .guardian .tail, #say .ai .tail { left: auto; right: calc(58 * var(--p)); }
 #say.mind .bubble { top: auto; right: auto; bottom: calc(5 * var(--p)); left: calc(100 * var(--p)); max-width: calc(370 * var(--p)); transform-origin: 20% 0; } #say.mind p { font-size: calc(15 * var(--p)); padding: calc(2 * var(--p)) calc(8 * var(--p)) calc(4 * var(--p)); white-space: nowrap; } #say.mind .who { font-size: calc(7 * var(--p)); } #say.mind .tail { display: none; }
-@keyframes say-in { from { opacity: 0; transform: scale(.3); } } @keyframes say-next { from { transform: scale(.94); } } @keyframes say-word { from { opacity: 0; transform: scale(.2) translateY(60%); } } @keyframes say-key { from { opacity: 0; transform: scale(.2) rotate(-8deg); } 55% { transform: scale(1.35) rotate(3deg); } }
+@keyframes say-in { from { opacity: 0; transform: scale(.3); } } @keyframes say-next { from { transform: scale(.94); } } @keyframes say-word { from { opacity: 0; transform: scale(.2) translateY(60%); } } @keyframes say-key { from { opacity: 0; transform: scale(.2) rotate(-8deg); } 60% { transform: scale(1.12) rotate(-2deg); } }
 </style>
 </head>
 <body>

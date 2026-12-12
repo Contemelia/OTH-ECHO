@@ -218,9 +218,9 @@ const INSIDE = (() => {
 
     const home = V(TX - 0.12, TY + 0.008, TZ + 0.06), flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, 0, 0.35));
     const camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 40);
-    return { scene, camera, pose(t, live, stop) {
-      const breath = Math.sin(live * 1.7) * 0.5, look = ease(t, 0.85, 1.6), answer = stop ? 0 : 1, go = stop ? ease(t, 1.25, 2.85) : ease(t, 1.25, 2.2);
-      const lift = answer * ease(t, 2.2, 3.35), mood = answer * ease(t, 2.9, 4.0), hold = answer * ease(t, 2.12, 2.28);
+    return { scene, camera, pose(t, live, stop, picked = false, calm = 1) {      // stop 1 = the hand stops before the button; picked = she takes the call after the pause, stop goes to 0; calm 0 = the fear is gone
+      const breath = Math.sin(live * 1.7) * 0.5, look = ease(t, 0.85, 1.6), w = +stop, answer = 1 - w, go = picked ? 1 : stop ? ease(t, 1.25, 2.85) : ease(t, 1.25, 2.2);
+      const lift = answer * ease(t, 2.2, 3.35), mood = calm * answer * ease(t, 2.9, 4.0), hold = answer * ease(t, 2.12, 2.28);
       torso.rotation.set(0.03 + 0.2 * go * (1 - lift) + 0.17 * mood + breath * 0.012, 0.18 * go * (1 - lift), -0.16 * go * (1 - lift) - 0.02 * mood);
       head.rotation.set(0.1 + 0.16 * look * (1 - lift) + 0.2 * mood + breath * 0.012, mix(-0.12, 0.62, look) * (1 - lift) + 0.06 * lift, -0.06 * look - 0.06 * lift);
       const bl = live - Math.floor(live / 2.9) * 2.9, shut = 1 - Math.exp(-Math.pow((bl - 1.9) / 0.07, 2)) * 0.92;
@@ -229,7 +229,7 @@ const INSIDE = (() => {
       mouth.scale.y = mix(mix(1, 0.6, look), -0.9, mood); mouth.position.y = 0.046 + 0.014 * mood;
       seat.updateMatrixWorld(true); const loc = v => seat.worldToLocal(v.clone());
       const sL = loc(torso.localToWorld(V(0.168, 0.44, 0))), sR = loc(torso.localToWorld(V(-0.168, 0.44, 0)));
-      const table = loc(home).add(V(-0.035, stop ? 0.125 : 0.055, stop ? -0.035 : -0.045)), rest = V(0.1, 0.655, 0.2), ear = loc(head.localToWorld(V(0.132, -0.012, 0.035)));
+      const table = loc(home).add(V(-0.035, mix(0.055, 0.125, w), mix(-0.045, -0.035, w))), rest = V(0.1, 0.655, 0.2), ear = loc(head.localToWorld(V(0.132, -0.012, 0.035)));
       const H = rest.clone().lerp(table, go); H.y += 0.1 * Math.sin(go * PI); H.lerp(ear, lift); H.z += 0.13 * Math.sin(lift * PI); H.x += 0.05 * Math.sin(lift * PI);
       const dir = V(-0.75, -0.12, 0.6).lerp(V(0.6, -0.35, 0.55), go).lerp(V(-0.12, 1, 0.08), lift), nor = V(0.1, -1, 0.1).lerp(V(-0.95, -0.1, 0.1), lift);
       near.set(sL, H, V(0.75, -1, -0.35).lerp(V(0.5, -0.45, 1), lift), dir, nor);
@@ -237,12 +237,12 @@ const INSIDE = (() => {
       far.set(sR, R, V(-0.8, -1, -0.1), V(0.75, -0.12, 0.6).lerp(V(0.9, 0.32, 0.05), mood), V(-0.1, -1, 0.1).lerp(V(0, -0.1, -1), mood));
       // phone: on the table, then in the hand
       seat.updateMatrixWorld(true); const q = near.palm.getWorldQuaternion(new THREE.Quaternion());
-      const P = near.palm.localToWorld(V(0, 0.055, 0.026)), ringing = 1 - answer * ease(t, 2.5, 2.7), buzz = ringing * Math.pow(Math.max(0, Math.sin(live * 4.2)), 2);
+      const P = near.palm.localToWorld(V(0, 0.055, 0.026)), ringing = picked ? w : 1 - answer * ease(t, 2.5, 2.7), buzz = ringing * Math.pow(Math.max(0, Math.sin(live * 4.2)), 2);
       phone.position.copy(home).lerp(P, hold); phone.quaternion.copy(flat).slerp(q, Math.max(hold * 0.15, lift)); phone.position.x += Math.sin(live * 70) * 0.0015 * buzz * (1 - hold);
       const dark = 1 - 0.74 * answer * ease(t, 1.95, 2.3); lit.material.color.setRGB((0.5 + 0.2 * buzz) * dark, (0.75 + 0.15 * buzz) * dark, 0.95 * dark); ring.intensity = (0.5 + 0.6 * buzz) * (1 - lift * 0.7);
       const flick = 1 + 0.012 * Math.sin(live * 9.1) * Math.sin(live * 2.3), L = mix(1, 0.2, mood) * flick;
       spot.intensity = 0.95 * L; bulb.intensity = 1.05 * L; shade.material.color.setRGB(mix(0.72, 1, L), mix(0.46, 0.85, L), mix(0.27, 0.58, L)); fill.intensity = 0.62 * mix(1, 0.3, mood); red.intensity = mood * (0.86 + 0.14 * Math.sin(live * 2.2) + 0.06 * Math.sin(live * 5.1)); moon.intensity = 0.32 + 0.1 * mood; outside.material.color.setRGB(mix(1, 0.5, mood), mix(1, 0.32, mood), mix(1, 0.42, mood));
-      const push = ease(t, -0.5, 3.2); camera.position.set(0.36 + 0.02 * push, 1.2, 4.35 - 0.16 * push); camera.lookAt(0.36, 0.95, 0); camera.updateProjectionMatrix(); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+      const push = ease(picked ? 3.2 : t, -0.5, 3.2); camera.position.set(0.36 + 0.02 * push, 1.2, 4.35 - 0.16 * push); camera.lookAt(0.36, 0.95, 0); camera.updateProjectionMatrix(); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     } };
   }
 
@@ -401,17 +401,17 @@ const INSIDE = (() => {
     [[7, 8], [34, 8]].forEach(k => { pause.round(k[0], k[1], 19, 56, 5, 0x03121f); pause.round(k[0] + 2, k[1] + 2, 15, 52, 3.4, 0xb9cede); pause.round(k[0] + 2, k[1] + 2, 15, 50, 3.4, 0xffffff); });
 
     const anchor = new THREE.Vector3(); let last = '', lastAct = '', lastFume = '';
-    return { scene, camera, anchor, radius: BR, button, sprite, place, body, pause: pause.mesh, pose(t, live, frozen, stop) {
+    return { scene, camera, anchor, radius: BR, button, sprite, place, body, pause: pause.mesh, pose(t, live, frozen, stop, calm = 1) {
       const call = stop ? 0 : ease(t, 2.5, 3.05), mood = stop ? 0 : ease(t, 2.9, 4.0), still = 1 - frozen, sec = call > 0 ? Math.max(0, Math.floor(live - 2.6)) : 0;
       const state = [Math.round(call * 60) / 60, sec, Math.round(frozen * 30) / 30, Math.round(mood * 40) / 40, stop ? 0 : Math.round(ease(t, 2.6, 3.45) * 30) / 30], key = state.join(); if (key !== last) { paint(...state); last = key; }
       const evil = state[4], tick = Math.floor(live * 12 + 0.001), hint = stop ? 0 : Math.round(6 * ease(t, 1.3, 1.45) * (1 - ease(t, 1.62, 1.85))) / 6, grow = stop ? 0 : Math.round(ease(t, 2.9, 4.7) * 60) / 60;
       act.mesh.visible = call > 0 || hint > 0; if (act.mesh.visible) { const k = [tick, state[0], evil, hint].join(); if (k !== lastAct) { perform(tick, state[0], evil, hint); lastAct = k; } }
-      gloom.material.opacity = 0.34 * mood; gloom.visible = mood > 0.002;
-      fume.mesh.visible = grow > 0; if (grow > 0) { const k = tick + '/' + grow; if (k !== lastFume) { smoulder(tick, grow); lastFume = k; } }
+      gloom.material.opacity = 0.34 * mood * calm; gloom.visible = gloom.material.opacity > 0.002;
+      fume.mesh.visible = grow > 0 && calm > 0.002; fume.mesh.material.opacity = calm; if (fume.mesh.visible) { const k = tick + '/' + grow; if (k !== lastFume) { smoulder(tick, grow); lastFume = k; } }
       const ringing = (1 - call) * still, beat = Math.pow(Math.max(0, Math.sin(live * 4.2)), 2) * ringing;
       body.position.x = LEFT - 240 + Math.round(1.2 * Math.sin(live * 53) * beat);
       rings.forEach((m, i) => { const k = ((live * 0.55 + i * 0.5) % 1 + 1) % 1; m.material.map = ringOf[Math.min(ringOf.length - 1, Math.floor(k * ringOf.length))]; m.material.opacity = 0.75 * Math.sin(PI * k) * ringing; m.visible = ringing > 0.002; });
-      redGlow.mesh.material.opacity = mood * (0.85 + 0.08 * Math.sin(live * 2.2)); redGlow.mesh.visible = mood > 0.002;
+      redGlow.mesh.material.opacity = calm * mood * (0.85 + 0.08 * Math.sin(live * 2.2)); redGlow.mesh.visible = redGlow.mesh.material.opacity > 0.002;
       const there = clamp(1 - call * 1.8); face.mesh.material.opacity = there; halo.mesh.material.opacity = there * mix(0.3 + 0.5 * beat, 0.95, frozen); sign.mesh.material.opacity = clamp(1 - call * 2.4) * still; sign.mesh.visible = sign.mesh.material.opacity > 0.002;
       pause.mesh.visible = frozen > 0.002; pause.mesh.material.opacity = frozen;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); scene.updateMatrixWorld(true); button.getWorldPosition(anchor);
@@ -421,7 +421,7 @@ const INSIDE = (() => {
   // ---------------------------------------------------------------- the Guardian jumps out of the call (second scene only); pixel coordinates of the phone's camera, time g runs 0 to 2.4 seconds
   FONT.G = FONT.G || '.###.|#...#|#....|#.###|#...#|#...#|.####'.split('|'); FONT.s = FONT.s || '.....|.....|.####|#....|.###.|....#|####.'.split('|'); FONT.C = FONT.C || '.###.|#...#|#....|#....|#....|#...#|.###.'.split('|'); FONT.d = FONT.d || '....#|....#|.##.#|#..##|#...#|#...#|.####'.split('|');
   function buildGuard(THREE, big) {
-    const COLOR = { white: '#ffffff', light: '#6EA1CF', blue: '#006EAD', dark: '#003A5D', lime: '#AFCA0B' }, UP = 2.222, STAND = [15, -26], DOOR = [139, -12], DOME = [-80, -62, 148, 168], ACCEPT = [162.5, -55.5];
+    const COLOR = { white: '#ffffff', light: '#6EA1CF', blue: '#006EAD', dark: '#003A5D', lime: '#AFCA0B' }, UP = 2.222, STAND = [15, -26], DOOR = [139, -12], DOME = [-80, -62, 148, 168], ACCEPT = [139.5, -70.5];
     const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-240, 240, 135, -135, 1, 9000); camera.position.z = 4500;
     const hero = AGENT.make(THREE, { COLOR, OUTLINES, wx: x => x * 9 / 33.65, wy: y => -y * 9 / 33.65, K: 9 / 33.65, CY: 0 }), rig = new THREE.Group(); rig.add(hero.group); scene.add(rig); hero.group.position.set(0, 0, 0);
     let glow = null, light = null; const arms = [];
@@ -459,20 +459,20 @@ const INSIDE = (() => {
     const off = big.sprite(92, 196, 0x050b14); off.round(0, 0, 92, 196, 11, 0x050b14); off.round(0, 0, 92, 196, 11, 0x0a1a2a); off.round(1, 1, 90, 194, 10, 0x050b14);
     off.each((x, y) => { const X = Math.abs(x + 0.5 - 46), Y = y - 48, half = Y < 24 ? 19 : 19 - (Y - 24) * 0.95, inner = Y < 23 ? 16 : 16 - (Y - 23) * 0.95; if (Y >= 0 && Y < 44 && X < half) off.put(x, y, Y >= 3 && X < inner ? 0x003a5d : 0x6ea1cf); });
     for (let i = 0; i < 20; i++) for (let j = 0; j < 4; j++) off.put(37 + i, (i < 7 ? 64 + i : 76 - i) + j - 2, 0xafca0b);
-    off.middle('Guardian', 46, 106, 0xffffff, 1, 2); off.middle('answers', 46, 124, 0xffffff, 1, 2); off.tex.needsUpdate = true; big.place(big.body, off, 6, 6, 8.5);
+    off.middle('Guardian', 46, 106, 0xffffff, 1, 2); off.middle('answers', 46, 124, 0xffffff, 1, 2); off.tex.needsUpdate = true; big.place(big.body, off, 6, 6, 8.3);
     const hero3 = new THREE.Vector3(), anchor = new THREE.Vector3(), sw = (g, a, b) => ease(g, a, b);
     let on = false, shown = true;
-    const self = { scene, camera, dome, anchor, radius: 13.5, get active() { return on; }, show(v) { shown = v; if (light) light.visible = on && v; if (glow) glow.visible = on && v; }, pose(guard, live) {
+    const self = { scene, camera, dome, anchor, radius: 13.5, get active() { return on; }, show(v) { shown = v; if (light) light.visible = on && v; if (glow) glow.visible = on && v; }, pose(guard, live, voice = 0) {
       const g = clamp(guard) * 2.4; on = guard > 0; scene.visible = on; [shield, door, bits, off.mesh].forEach(m => { m.visible = on; }); dome.set(0, 0, 0.01, 0.01); self.show(true); if (!on) { big.button.getWorldPosition(anchor); self.radius = 13.5; return; }
       big.button.visible = false;
       // the jump: climbs up in the screen, then a small arc to his place, one soft landing
       const climb = sw(g, 0.28, 0.62), fly = sw(g, 0.5, 1.22), out = sw(g, 0.28, 1.16), land = Math.sin(PI * clamp((g - 1.14) / 0.3)), s = UP * mix(0.02, 1, out);
       const x = mix(DOOR[0], STAND[0], fly), y = mix(mix(DOOR[1] - 34, DOOR[1], climb), STAND[1], fly) + 62 * Math.sin(PI * fly) * (1 - 0.25 * fly) - 2.5 * land;
       rig.position.set(g > 1.5 ? STAND[0] : x, g > 1.5 ? STAND[1] : y, 0); rig.scale.set(s * (1 + 0.04 * land), s * (1 - 0.05 * land), s); rig.rotation.z = -0.22 * Math.sin(PI * fly) * (1 - fly * 0.4);
-      hero.update(1, 5 + live, 0, 1); rig.updateMatrixWorld(true);
+      hero.update(1, 5 + live, voice, 1); rig.updateMatrixWorld(true);
       // the arm that says stop
       const stop = sw(g, 1.0, 1.36), a = 2.12 * stop, px = 16.2, py = -3.6; if (arms[1]) { arms[1].rotation.z = a; arms[1].position.set(px - (px * Math.cos(a) - py * Math.sin(a)) + 1.2 * stop, py - (px * Math.sin(a) + py * Math.cos(a)) + 1.4 * stop, 0); }
-      // the lime light: from the Accept button in a high arc to his ear
+      // the lime light: the red button turns lime and flies in a high arc to his ear
       const q = sw(g, 0, 1.18), G = 125.1 / 114.7, ex = glow ? 24 + (glow.position.x - 24) / G : 11.3, ey = glow ? 3 + (glow.position.y - 3) / G : 11.6;
       hero3.set(ex, ey, 0).applyMatrix4(hero.group.matrixWorld); const tx = mix(ACCEPT[0], hero3.x, q), ty = mix(ACCEPT[1], hero3.y, q) + 92 * Math.sin(PI * Math.pow(q, 0.8)), rr = mix(13.5, 2.75 * UP, q), k = rr / (2.75 * s);
       hero3.set(tx, ty, 0); hero.group.worldToLocal(hero3); anchor.set(tx, ty, 0); self.radius = rr;
@@ -484,7 +484,7 @@ const INSIDE = (() => {
         if (i < 90) { t = (g - 0.22 - 0.4 * n) / (0.6 + 0.35 * m); const b = (m - 0.5) * 2 * PI, e = 1 - Math.pow(1 - clamp(t), 2); X = 139 + Math.cos(b) * (30 + 85 * w * e + 20 * e); Y = 4 + Math.sin(b) * (70 + 60 * w * e) + 16 * e - 34 * e * e; size = 2 + Math.floor(w * 3); }
         else { const j = i % 3; t = (g - 1.5 - 0.24 * j - 0.06 * n) / (0.32 + 0.22 * m); const e = 1 - Math.pow(1 - clamp(t), 2), v = -30 + 110 * n, r = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, v - DOME[1]) / DOME[3], 2))); X = DOME[0] + DOME[2] * r + 2 + e * (6 + 22 * w); Y = v + e * (m - 0.4) * 34 - 12 * e * e; size = 2 + Math.floor(w * 2); }
         size = t <= 0 || t >= 1 ? 0 : Math.ceil(size * (1 - t * t)); const h = size % 2 / 2; m4.makeScale(size, size, 1); m4.setPosition(Math.round(X) + h, Math.round(Y) + h, 0); bits.setMatrixAt(i, m4); }
-      bits.instanceMatrix.needsUpdate = true; off.mesh.material.opacity = sw(g, 1.98, 2.16); off.mesh.visible = off.mesh.material.opacity > 0.002;
+      bits.instanceMatrix.needsUpdate = true; off.mesh.material.opacity = sw(g, 0.5, 0.64); off.mesh.visible = off.mesh.material.opacity > 0.002;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); scene.updateMatrixWorld(true);
     } };
     return self;
@@ -494,9 +494,10 @@ const INSIDE = (() => {
     make(THREE, kit) {
       const one = (stop, length) => {
         const room = buildRoom(THREE), big = buildPhone(THREE, kit), guardian = stop ? buildGuard(THREE, big) : null;
-        const update = (t, live = t, frozen = 0, guard = 0) => {
-          t = clamp(t, -2, length); const L = stop ? Math.min(live, 3.0) : live, fz = stop ? clamp(frozen) : 0; room.pose(t, L, stop); big.pose(t, L, fz, stop);
-          if (guardian) { big.button.visible = true; guardian.pose(clamp(guard), live); big.pause.material.opacity *= 1 - ease(guard * 2.4, 0, 0.3); big.pause.visible = big.pause.material.opacity > 0.002; }
+        const update = (t, live = t, frozen = 0, guard = 0, talk = 0, voice = 0) => {      // talk = seconds since she took the call after the pause, voice = how loud Guardian speaks
+          t = clamp(t, -2, length); const picked = stop && talk > 0, T = picked ? 2.12 + 1.8 * Math.min(talk, 3) : t, L = picked ? 3 + talk : stop ? Math.min(live, 3.0) : live, fz = stop ? clamp(frozen) : 0, calm = picked ? 1 - ease(guard * 2.4, 0.55, 1.45) : 1;
+          room.pose(T, L, picked ? 1 - ease(talk, 0, 0.22) : stop, picked, calm); big.pose(T, L, fz, stop && !picked, calm);
+          if (guardian) { big.button.visible = true; guardian.pose(clamp(guard), live, voice); big.pause.material.opacity *= 1 - ease(guard * 2.4, 0, 0.3); big.pause.visible = big.pause.material.opacity > 0.002; }
           return { phase: fz > 0 ? 'frozen' : t < 1.2 ? 'ringing' : t < 2.6 || stop ? 'reaching' : 'call' };
         };
         update(-2, -2, 0);

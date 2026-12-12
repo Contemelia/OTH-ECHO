@@ -3,6 +3,8 @@
 // Every picture is calculated from the story time t, so the live page and the film show exactly the same thing.
 
 // ---------- what happens when (seconds; a name in third place = the story waits here for the next key press) ----------
+const PICK_UP = 0.45, JUMP = 1.15;                                        // she needs 0.45 s to lift the phone to her ear; Guardian lands 1.15 s after he starts to jump
+const SCAMMER = typeof VOICES === 'undefined' ? 5 : Math.round((PICK_UP + VOICES.whole.lines.find(l => l.who === 'guardian').begin - JUMP) * 100) / 100;      // so he lands on his first words
 const BEATS = [
   ['build', 0.8, 'OTH-ECHO'],
   ['fall', 1.2, 'Small timeline'],
@@ -12,7 +14,7 @@ const BEATS = [
   ['out1', 0.95], ['back', 1.25, 'Back at START'],
   ['past1', 2.4, 'Past: October 2026'], ['past2', 1.9, 'Past: November 2025'], ['past3', 1.9, 'Past: 2025 in numbers'], ['home', 2.4, 'Today again'],
   ['fork', 1.5], ['tri2', 0.7, '2036, second triangle'],
-  ['in2', 1.1], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'], ['guard', 2.4, 'Inside: Guardian steps in'],
+  ['in2', 1.1], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'], ['pickup', SCAMMER], ['guard', 2.4, 'Inside: Guardian steps in'],
   ['out2', 1.05, 'Both triangles, the first one grey'],
   ['reel', 0.55], ['land', 1.0], ['dee', 0.65], ['name', 0.9, 'World Direct logo'],
   ['agent', 1.5, 'The agent'], ['open', 0.6], ['mind', 2.8, 'How Guardian works'],
@@ -367,10 +369,11 @@ function makeStory(canvas, parts) {
   let width = 0, height = 0, beatTime = 0;
 
   // each inner scene has its own clock; it runs on while the story waits at the stop
-  const clocks = { without: 0, with: 0, agent: 0, mind: 0 };
+  const clocks = { without: 0, with: 0, talk: 0, agent: 0, mind: 0 };
   function clock(t, live, reset) {
     if (reset || t < END_OF.scene1) clocks.without = live - (Math.min(t, END_OF.scene1) - START_OF.scene1);
     if (reset || t < END_OF.scene2) clocks.with = live - (Math.min(t, END_OF.scene2) - START_OF.scene2);
+    if (reset || t < END_OF.guard) clocks.talk = live - (clamp(t, START_OF.pickup, END_OF.guard) - START_OF.pickup);
     if (reset || t < END_OF.agent) clocks.agent = live - (Math.min(t, END_OF.agent) - START_OF.agent);
     if (reset || t < END_OF.mind) clocks.mind = live - (Math.min(t, END_OF.mind) - START_OF.mind);
     return { ...clocks };
@@ -544,12 +547,13 @@ function makeStory(canvas, parts) {
     camera.position.set(c.x + dist * Math.sin(yaw) * Math.cos(pitch), c.y + dist * Math.sin(pitch), 0.5 + dist * Math.cos(yaw) * Math.cos(pitch)); camera.lookAt(c.x, c.y, 0.5); camera.updateMatrixWorld(true); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
 
     // 6 what is inside the triangles
-    const first = c.p1 > 0 || (u.in1 > 0 && u.back < 0.4), now = first ? inside.without : inside.with, p = Math.max(c.p1, c.p2), frozen = first ? 0 : ease(u.freeze);
+    const first = c.p1 > 0 || (u.in1 > 0 && u.back < 0.4), now = first ? inside.without : inside.with, p = Math.max(c.p1, c.p2), talk = first || t <= START_OF.pickup ? 0 : t < END_OF.guard ? t - START_OF.pickup : Math.max(END_OF.guard - START_OF.pickup, live - at0.talk);
+    const hold = first ? 0 : ease(u.freeze) * (1 - ease(part(talk, 0, 0.3))), frozen = first ? 0 : Math.max(hold, ease(part(u.guard, 0.46, 0.74)));      // the pause ends when she picks up; later only the shield keeps its colours
     const mixIn = first ? ease(part(u.in1, 0.02, 0.42)) * (1 - ease(part(u.back, 0.05, 0.35))) : ease(part(u.in2, 0.02, 0.42)) * (1 - ease(part(u.out2, 0.62, 1)));
     let spot = { x: 0, y: 0, s: 1 };
     if (mixIn > 0) {
       const name = first ? 'scene1' : 'scene2', time = clamp(t - START_OF[name], -2, END_OF[name] - START_OF[name]);      // the phone already rings during the flight
-      const ring = now.update(time, live - (first ? at0.without : at0.with), frozen, first ? 0 : u.guard); if (now.button && u.out2 > 0 && p < 0.9995) now.button.visible = false;
+      const ring = now.update(time, live - (first ? at0.without : at0.with), hold, first ? 0 : u.guard, talk, typeof CALL === 'undefined' ? 0 : CALL.speaks()); if (now.button && u.out2 > 0 && p < 0.9995) now.button.visible = false;
       let look = { ...L.safe, x: 0.28, y: 0.02, r: 0.98 }; if (first) look = orb.mix(look, { ...L.danger, x: 0.28, y: 0, r: 1.08 }, ease(part(t - START_OF.scene1, 2.5, 3.6)));
       if (p < 0.9995) { const F = focusOf(first ? A : B), o = new THREE.Vector3(F.x, F.y, 0.5).project(camera); spot = { x: o.x, y: o.y, s: Math.pow(clamp(2 * TRIANGLE.W / c.w / 1.8), 0.8) }; }
       const shift = new THREE.Matrix4().set(spot.s, 0, 0, spot.x, 0, spot.s, 0, spot.y, 0, 0, 1, 0, 0, 0, 0, 1);
@@ -600,12 +604,12 @@ function makeStory(canvas, parts) {
     pane.visible = mixIn > 0.002;
     const look = { ...glow(t), pan: c.x, wide: c.w }; renderer.setRenderTarget(null); renderer.clear(); orb.draw(null, look, flow); renderer.render(scene, camera);
     if (agent && u.agent > 0) agentPixels.draw(null, stage, camera, width, height, AGENT.size(part(u.agent, 0.08, 0.95)));
-    if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w }, heard: typeof CALL === 'undefined' ? null : CALL.heard() }); renderer.render(mind.scene, camera); }
+    if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w } }); renderer.render(mind.scene, camera); }
   }
 
   function size(w, h) { if (w === width && h === height) return; width = w; height = h; renderer.setSize(w, h, false); innerOrb.setSize(w, h); innerView.setSize(w, h); }
   // draw one picture of every part once, so nothing has to be prepared while the story runs
-  function warm() { [moment('build', 0.6), moment('fall', 0.7), moment('disc', 0.5), moment('words', 0.6), moment('run', 0.7), moment('tri1', 0.5), END_OF.past1, END_OF.past2, END_OF.past3, moment('agent', 0.5), moment('in1', 0.5), moment('scene1', 0.2), END_OF.scene1, moment('out1', 0.5), moment('fork', 0.4), moment('in2', 0.5), END_OF.freeze, moment('guard', 0.5), END_OF.guard, moment('out2', 0.5), moment('land', 0.5), moment('dee', 0.7), moment('name', 0.5), END_OF.open, moment('mind', 0.35), total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
+  function warm() { [moment('build', 0.6), moment('fall', 0.7), moment('disc', 0.5), moment('words', 0.6), moment('run', 0.7), moment('tri1', 0.5), END_OF.past1, END_OF.past2, END_OF.past3, moment('agent', 0.5), moment('in1', 0.5), moment('scene1', 0.2), END_OF.scene1, moment('out1', 0.5), moment('fork', 0.4), moment('in2', 0.5), END_OF.freeze, moment('pickup', 0.1), moment('pickup', 0.6), moment('guard', 0.2), moment('guard', 0.5), END_OF.guard, moment('out2', 0.5), moment('land', 0.5), moment('dee', 0.7), moment('name', 0.5), END_OF.open, moment('mind', 0.35), total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
   return { draw, size, clock, warm, renderer, inside };
 }
 

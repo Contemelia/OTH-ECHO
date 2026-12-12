@@ -30,10 +30,11 @@
   const fit = () => { const w = Math.min(innerWidth, innerHeight * 16 / 9), px = Math.min(1920, Math.round(w * Math.min(devicePixelRatio || 1, 2))); canvas.parentNode.style.setProperty('--p', w * 9 / 16 / 270 + 'px'); canvas.style.width = w + 'px'; canvas.style.height = w * 9 / 16 + 'px'; story.size(px, Math.round(px * 9 / 16)); };
   const tell = text => { hint.textContent = text; hint.classList.add('on'); clearTimeout(note); note = setTimeout(() => hint.classList.remove('on'), 2600); };
   const next = () => {                                                      // a second press within 0.3 s does nothing (bouncing clicker), a later one finishes the move quickly
-    const now = performance.now(); if (t < goal - 1e-4) { if (now - pressed > 300) rate = Math.max(rate, (goal - t) / 0.4); return; }
+    const now = performance.now(); if (t < goal - 1e-4) { if (now - pressed > 300) { if (CALL.skip()) { soft(); t = goal; rate = 1; story.clock(t, live, true); } else rate = Math.max(rate, (goal - t) / 0.4); } return; }
     const s = STOPS.find(s => s.t > t + 1e-3); if (s) { goal = s.t; rate = 1; pressed = now; }
   };
-  const jump = s => { veil.width = canvas.width; veil.height = canvas.height; story.draw(t, live, flow); veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = 'opacity .3s'; veil.style.opacity = 0; t = goal = s.t; rate = 1; story.clock(t, live, true); CALL.again(); };
+  const soft = () => { veil.width = canvas.width; veil.height = canvas.height; story.draw(t, live, flow); veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = 'opacity .3s'; veil.style.opacity = 0; };
+  const jump = s => { soft(); const entry = CALL.entry(s.t); t = entry === null ? s.t : entry; goal = s.t; rate = 1; story.clock(t, live, true); CALL.again(); };      // a slide with a voice starts at the pick-up
   const back = () => { const at = t < goal - 1e-4 ? STOPS.filter(s => s.t < goal - 1e-3) : STOPS.filter(s => s.t < t - 1e-3); if (at.length) jump(at[at.length - 1]); };
   addEventListener('keydown', e => {
     if (['F5', 'b', 'B', '.'].includes(e.key)) e.preventDefault();            // some clickers send these
@@ -51,7 +52,7 @@
   const loop = now => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
-    live += dt; flow += dt * flowSpeed(t); if (t < goal) t = Math.min(goal, t + dt * rate);
+    live += dt; flow += dt * flowSpeed(t); if (t < goal) { const before = t, sound = rate === 1 ? CALL.story() : null; t = Math.min(goal, before + dt * (sound === null ? rate : 1 + Math.min(0.3, Math.max(-0.3, 3 * (sound - before - dt))))); }      // gently follows the sound
     CALL.follow(t); story.clock(t, live); story.draw(t, live, flow);
   };
   requestAnimationFrame(loop); window.story = Object.assign(story, { at: () => ({ t, goal }) });

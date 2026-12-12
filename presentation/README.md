@@ -16,7 +16,7 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 ## On stage
 
 - Copy `guardian_story.html` to the pitch laptop and go through the story once. Close other heavy programs.
-- The page plays the call at stops 5, 13 and 17. Turn the sound of the laptop up and try it on the loudspeakers of the hall. The next key press stops the voices.
+- The page plays the call at stops 5 and 13. Turn the sound of the laptop up and try it on the loudspeakers of the hall. The next key press stops the voices.
 - If the live demo runs in between: open the page and the demo in two separate Chrome windows, press F11 in each, and change with Alt+Tab. Full screen with `F` ends when another tab comes to the front.
 - The page waits at every stop as long as you want. If something goes wrong, a number key brings you back to the right stop.
 
@@ -28,17 +28,17 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 | 2 | The name folds flat into a small timeline, the angle brackets point in both directions | 2.0 |
 | 3 | The START logo points at today, 2026 | 3.4 |
 | 4 | The line runs to 2036, the first World Direct triangle points at it | 5.7 |
-| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there. The scam call plays (11 seconds), the words pop up as they are spoken | 11.8 |
+| 5 | Inside the first triangle: a living room, a scam call **without** Guardian. She takes the call, and the phone shows who is really there. The scammer's first line plays (4.5 seconds), the words pop up as they are spoken, then it is silent | 11.8 |
 | 6 | Back out and back to START, 2026. The first future turns grey | 14.0 |
 | 7, 8, 9 | Into the past, three news reports: Kufstein (October 2026), Innsbruck (November 2025), Austria 2025 in numbers | 16.4, 18.3, 20.2 |
 | 10 | Today again | 22.6 |
 | 11 | A second line runs to another 2036 and the second triangle | 24.8 |
 | 12 | Inside the second triangle: the same call, **paused** before it is picked up | 29.0 |
-| 13 | Guardian jumps out of the phone, opens a shield over her and answers in her place. The room has its colours again inside the shield. The second part of the call plays (24 seconds), in the same way | 31.4 |
-| 14 | Out again, both triangles visible, the first one grey | 32.45 |
-| 15 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 35.55 |
-| 16 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 37.05 |
-| 17 | Its chest opens, the heart flies out, comes apart and becomes the network that shows how Guardian works: listens, looks for scam patterns, decides, protects. The whole call plays in the phone (35 seconds), and every point lights up at the word that triggers it | 40.45 |
+| 13 | She picks up and the whole call plays, 1.6 times as fast (15 seconds). Guardian jumps out of the phone, lands on his first words, opens a shield over her and takes over the call. The room has its colours again inside the shield. The next key press stops the sound | 36.43 |
+| 14 | Out again, both triangles visible, the first one grey | 37.48 |
+| 15 | The triangles and the green dot move straight down or up into one place, then open to the right and become the World Direct logo | 40.58 |
+| 16 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 42.08 |
+| 17 | Its chest opens, the heart flies out, comes apart and becomes the network that shows how Guardian works: listens, looks for scam patterns, decides, protects. | 45.48 |
 
 The moves alone take about 30 seconds, the two scenes inside the triangles 5 and 5.5 seconds. Both scenes are stand-ins until the scripts are built in.
 
@@ -56,6 +56,7 @@ Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the
 - `live` is the same clock, but it keeps running while the story waits at the stop. Use it for breathing, blinking and the call time.
 - `frozen` goes from 0 to 1 at the pause (only in `with`).
 - `guard` goes from 0 to 1 while Guardian jumps out of the phone (only in `with`, 2.4 seconds, beat `guard`).
+- `talk` is the time in seconds since she picked up after the pause (only in `with`, beat `pickup`), `voice` is how loud Guardian speaks.
 - `scene` and `camera` are the living room. It is drawn small (270 lines) and shown with fine pixels.
 - `front` and `frontCamera` are the big phone in front of it, in full resolution.
 
@@ -72,8 +73,9 @@ If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` t
 | `mind.js` | The heart that becomes the network, with all its words. The four steps and the six patterns are the ones of our scam detector |
 | `sky.js` | The background of the story: the glowing orb over the mountains, night and morning, and its colours (`LOOKS`) |
 | `orb.js` | The calm orb alone, used by `flow.html` |
-| `call.js` | The call you can hear: its lines, the words that pop up, and which word lights up which point of the network |
-| `voices.js` | The voices from `../prototype/public/audio`, written by `one_file.py` |
+| `call.js` | Plays the call and lets the words pop up. The pictures follow the sound |
+| `voices.js` | The cut voices with the time of every word, written by `cut_voices.py` |
+| `cut_voices.py` | Cuts the clips from `../prototype/public/audio`: which lines are used, pauses, speed (`TEMPO`). Run it and then `one_file.py` after a change |
 | `player.js` | Keys and film export |
 | `shapes.js` | Exact logo shapes and our name in squares |
 | `film.py` | Makes pictures or an mp4: `python film.py out --at 6.1,10.6` or `python film.py out --ffmpeg ffmpeg`. Needs Windows, Chrome and Python 3.10 or newer. The folder `out` is not pushed |

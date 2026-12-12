@@ -72,3 +72,8 @@ These came up in the first team discussion, before the folders existed:
 | 3 | [Trust built into every call](Afraaz/03-trust-in-every-call.md) | Afraaz | shortlisted |
 | 4 | [Earlier ideas, parked](Afraaz/04-parked-earlier-ideas.md) | Afraaz | parked |
 | 5 | [ECHO: the listener decides the format](Marshall/01-echo-listener-decides-format.md) | Marshall | raw |
+| 6 | [The pasture speaks](Afraaz/05-the-pasture-speaks.md) | Afraaz | raw |
+| 7 | [Talk-down, not airlift](Afraaz/06-talk-down-not-airlift.md) | Afraaz | raw |
+| 8 | [The hut knows you're coming](Afraaz/07-the-hut-knows.md) | Afraaz | raw |
+| 9 | [The first ten minutes after an avalanche](Afraaz/08-avalanche-group-mesh.md) | Afraaz | raw |
+| 10 | [The slope tells you, not the bulletin](Afraaz/09-the-slope-tells-you.md) (overlaps 5) | Afraaz | raw |

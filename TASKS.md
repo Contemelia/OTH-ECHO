@@ -9,7 +9,7 @@ Pull `development` before you start. Put your name next to a task when you take 
 | 3 | Triangle 2 script plus the takeover call | Afraaz | draft in `presentation/script_triangle_2.md` |
 | 4 | Voice the scripts in ElevenLabs (voices and audio tags are in the scripts) | open | open |
 | 5 | Put the scripted beats into `presentation/inside.js` (timings are in the scripts) | open | open |
-| 6 | Live demo: Scribe, scam score, takeover agent, police panel (`docs/architecture.md`, part 4) | Marshall? | open |
+| 6 | Live demo: Scribe, scam score, takeover agent, police panel (`docs/architecture.md`, part 4) | Marshall | built in `poc/` (see `poc/README.md`); needs the ElevenLabs key in `poc/.env`, then `node setup-agent.mjs` |
 | 7 | Speech: 3 minutes, one or two sentences per stop (`presentation/speech.md`) | open | open |
 | 8 | Submission form before 18:00, and tick that ElevenLabs was used | open | open |
 

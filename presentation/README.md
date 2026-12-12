@@ -18,6 +18,7 @@ A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck
 
 ## On stage
 
+- What to say at every stop: [speech.md](speech.md), as a PDF with pictures [pitch_script.pdf](pitch_script.pdf). One speaker, 2:46 at a normal pace.
 - Copy `guardian_story.html` to the pitch laptop and go through the story once. Close other heavy programs.
 - The page plays the call at stops 5, 13 and 15 to 18. Turn the sound of the laptop up and try it on the loudspeakers of the hall. All voices run at their normal speed. The phone rings with the same tune in both triangles. The next key press stops the voices, the back key stops them too.
 - If the live demo runs in between: open the page and the demo in two separate Chrome windows, press F11 in each, and change with Alt+Tab. Full screen with `F` ends when another tab comes to the front.

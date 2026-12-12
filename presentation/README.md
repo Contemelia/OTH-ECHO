@@ -64,7 +64,8 @@ If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` t
 | `inside.js` | The two scenes inside the triangles: living room, woman, phone. This is the file to change when the scripts are there |
 | `news.js` | The three news cards in the past. Their words come from [facts.md](facts.md) |
 | `agent.js` | The agent made from the parts of the World Direct logo. `update(k, live, talk, alpha)`: `k` 0 = logo, 1 = agent, `talk` 1 = it speaks |
-| `orb.js` | The glowing moving background and its colours (`LOOKS`) |
+| `sky.js` | The background of the story: the glowing orb over the mountains, night and morning, and its colours (`LOOKS`) |
+| `orb.js` | The calm orb alone, used by `flow.html` |
 | `player.js` | Keys and film export |
 | `shapes.js` | Exact logo shapes and our name in squares |
 | `film.py` | Makes pictures or an mp4: `python film.py out --at 6.1,10.6` or `python film.py out --ffmpeg ffmpeg`. Needs Windows, Chrome and Python 3.10 or newer. The folder `out` is not pushed |

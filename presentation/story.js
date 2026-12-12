@@ -392,7 +392,7 @@ function makeStory(canvas, parts) {
     }
 
     // second left bracket -> START arrow
-    const turn = ease(part(u.turn, 0.05, 1)), sink = ease(part(u.disc, 0, 0.35)), shut = 0;
+    const turn = ease(part(u.turn, 0.05, 1)), sink = ease(part(u.disc, 0.17, 0.42)), shut = 0;
     L1.set({
       ...mixShape(BRACKET, ARROW, ease(part(u.turn, 0.2, 1))), W: lerp(lerp(BRACKET.W, ARROW.W, ease(part(u.turn, 0.2, 1))), 0.02, shut), x: curve(lerp(-H2, -HALF, f) - (1 - arrive) * 10, -17, 0, turn), y: curve(lerp(logoY[0], 0, f), -17, CY + 22.35 * S, turn), z: lerp(lerp(0.5 - 1.1 * f, 0.5, part(u.turn, 0, 0.3)) + 5 * bump(u.turn), 0.53, u.disc),
       turn: -Math.PI / 2 * ease(part(u.turn, 0.15, 0.95)), d: lerp(1, 0.02, sink), color: new THREE.Color(COLOR.white).lerp(new THREE.Color(COLOR.hole), sink), side: sink > 0 ? COLOR.hole : undefined, alpha: part(u.build, 0.1, 0.4),
@@ -408,7 +408,7 @@ function makeStory(canvas, parts) {
     const shown = ease(part(u.words, 0.1, 1)) - ease(part(u.run, 0, 0.16)) + ease(part(u.back, 0.72, 1)) - ease(part(u.past1, 0, 0.2)) + ease(part(u.home, 0.75, 1)) - ease(part(u.fork, 0, 0.18));
     {
       const x = lerp(sx(52), sx(81), ease(part(shown, 0, 0.45))), edge = lerp(sx(81), sx(250), ease(part(shown, 0.3, 1))), slide = -2.4 * (1 - ease(part(shown, 0.3, 1)));
-      startBar.scale.set(2.594 * S, 90 * S, 0.7); startBar.position.set(x, sy(45), 0.5 - 0.35 - 1.3 * (1 - part(shown, 0.3, 0.45))); paint(startBar, COLOR.white, part(shown, 0.02, 0.12));
+      startBar.scale.set(2.594 * S, lerp(36, 90, ease(part(shown, 0.05, 0.45))) * S, 0.7); startBar.position.set(x, sy(45), 0.5 - 0.35 - 1.3 * (1 - part(shown, 0.3, 0.45))); paint(startBar, COLOR.white, part(shown, 0.02, 0.12));
       startWords.forEach(m => { m.position.set(slide, 0, 0.5); paint(m, COLOR.white, shown > 0.3 ? 1 : 0); m.material.uniforms.uCut.value.set(edge, sx(83), -NONE, NONE); });
     }
 
@@ -469,14 +469,14 @@ function makeStory(canvas, parts) {
     });
     const stem = 8 * slow(part(u.disc, 0.3, 1)); today.scale.set(1.15, stem + 1e-3, 1.1); today.position.set(0, CY + R + 1.1 + stem / 2, 0.3); paint(today, COLOR.white, part(u.disc, 0.2, 0.3));
     const aEnd = future1.on(FUTURE), bEnd = future2.on(FUTURE), su = pop(part(u.tri1, 0.3, 0.8)), sb = u.tri2 > 0 ? pop(part(u.tri2, 0.3, 0.8)) : 0;
-    [[stemA, aEnd, su, greyed], [stemB, bEnd, sb, 0]].forEach(([m, at, up, g]) => { m.scale.set(0.8, Math.max(1e-3, 2.9 * up), 0.9); m.position.set(at.x, at.y + 1.45 * up, 0.1); m.rotation.z = 0; paint(m, mix(COLOR.white, COLOR.greyEdge, g), up > 0.01 ? gone : 0); });
+    [[stemA, aEnd, su, greyed], [stemB, bEnd, sb, 0]].forEach(([m, at, up, g]) => { const keep = 1 - ease(part(u.reel, 0, 0.2)); m.scale.set(0.8, Math.max(1e-3, 2.9 * up * keep), 0.9); m.position.set(at.x, at.y + 2.9 * up - 1.45 * up * keep, 0.1); m.rotation.z = 0; paint(m, mix(COLOR.white, COLOR.greyEdge, g), up * keep > 0.01 ? gone : 0); });
 
     // numbers: above the line while they run, under the line when the triangle takes their place
     const CAP = 6, off = 1 - part(u.reel, 0, 0.35), drop1 = ease(part(u.tri1, 0, 0.36)), drop2 = ease(part(u.tri2, 0, 0.36));
     write(tagNow, 0, 0, 4.8 + CAP / 2, CAP * lerp(0.6, 1, slow(part(fall, 0.72, 1))), COLOR.white, part(fall, 0.72, 0.92));
     const back = u.back > 0.12 && u.back < 1, year = back ? lerp(10, 0, home) : u.fork > 0 ? tipB / YEAR : pulse / YEAR, runX = back ? Math.max(0, tipA - 5) : pulse;
     const runA = u.run > 0.02 && u.tri1 <= 0, runB = u.fork > 0.1 && u.tri2 <= 0, spotB = future2.on(Math.min(tipB, FUTURE));
-    write(tagRun, Math.floor(year + (back ? 0.001 : 0.15)), runB ? spotB.x : runX, runB ? spotB.y + 4.6 + CAP / 2 : 4.6 + CAP / 2, CAP, COLOR.white, runB ? part(tipB, 17, 24) : runA ? part(pulse, 17, 24) : back ? part(tipA, 22, 30) * (1 - part(tipA, FUTURE - 27, FUTURE - 20)) : 0);
+    write(tagRun, Math.floor(year + (back ? 0.001 : 0.15)), runB ? spotB.x : runX, runB ? spotB.y + 4.6 + CAP / 2 : 4.6 + CAP / 2, CAP, COLOR.white, runB ? part(tipB, 25, 31) : runA ? part(pulse, 25, 31) : back ? part(tipA, 22, 30) * (1 - part(tipA, FUTURE - 27, FUTURE - 20)) : 0);
     const a1 = future1.on(FUTURE), b1 = future2.on(FUTURE);
     write(tagA, 10, a1.x, a1.y + (drop1 < 0.5 ? 4.6 + CAP / 2 : -4.4 - CAP / 2), CAP, mix(COLOR.white, COLOR.grey, greyed), u.tri1 > 0 ? off * Math.abs(2 * clamp(drop1) - 1) : 0);
     write(tagB, 10, b1.x, b1.y + (drop2 < 0.5 ? 4.6 + CAP / 2 : -4.4 - CAP / 2), CAP, COLOR.white, u.tri2 > 0 ? off * Math.abs(2 * clamp(drop2) - 1) : 0);
@@ -567,7 +567,7 @@ function makeStory(canvas, parts) {
     // 8 the name rises out of the line
     {
       const y0 = wy(70.6), grow = ease(part(u.name, 0.16, 0.5)), away = ease(part(u.name, 0.64, 0.92)), x0 = wx(183), x1 = wx(580.9);
-      under.scale.set(Math.max(1e-3, lerp(x0, x1, grow) - lerp(x0, x1, away)), 0.7, 0.6); under.position.set((lerp(x0, x1, grow) + lerp(x0, x1, away)) / 2, y0, 0.2); paint(under, COLOR.black, grow > 0.004 && away < 0.999 ? 1 : 0);
+      under.scale.set(Math.max(1e-3, lerp(x0, x1, grow) - lerp(x0, x1, away)), Math.max(1e-3, 0.7 * Math.min(1, (1 - away) * 8)), 0.6); under.position.set((lerp(x0, x1, grow) + lerp(x0, x1, away)) / 2, y0, 0.2); paint(under, COLOR.black, grow > 0.004 && away < 0.999 ? 1 : 0);
       word.forEach((m, i) => { const k = pop(part(u.name, 0.24 + i * 0.027, 0.54 + i * 0.027)) - ease(part(u.agent, i * 0.008, 0.2 + i * 0.008)); m.position.set(0, -13 * (1 - k), 0.5); m.scale.z = lerp(1, 0.05, still); paint(m, COLOR.black, u.name > 0.1 ? 1 : 0); m.material.uniforms.uCut.value.set(NONE, -NONE, k < 1 || u.name < 0.8 ? y0 + 0.3 : -NONE, NONE); if (u.agent > 0.35) m.visible = false; });
       const edge = lerp(lerp(wx(209), wx(582), open) - 11 * K * (1 - part(u.name, 0.93, 1)), wx(180), ease(part(u.agent, 0, 0.2))); claim.forEach(m => { m.position.z = 0.5; paint(m, COLOR.black, u.name > 0.42 ? 1 : 0); m.material.uniforms.uCut.value.set(edge, -NONE, -NONE, NONE); });
       claimEnds.forEach(m => { m.position.z = 0.5; paint(m, COLOR.black, part(u.name, 0.94, 1) * (1 - part(u.agent, 0, 0.1))); });

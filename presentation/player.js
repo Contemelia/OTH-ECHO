@@ -10,6 +10,7 @@
   if (ask.has('render')) {
     const fps = +(ask.get('fps') || 30), w = +(ask.get('w') || 1920), only = ask.get('at'), log = m => fetch('/log', { method: 'POST', body: String(m) });
     window.onerror = (m, f, l) => log('ERROR ' + m + ' ' + f + ':' + l);
+    window.addEventListener('unhandledrejection', e => log('ERROR ' + (e.reason && e.reason.stack || e.reason)));
     story.size(w, w * 9 / 16);
     const HOLD = { 'OTH-ECHO': 1.1, 'Small timeline': 0.5, 'START points at today': 1.2, '2036, first triangle': 0.6, 'Inside: without our solution': 1.0, 'Back at START': 0.7, 'Past: October 2026': 2.2, 'Past: November 2025': 2.2, 'Past: 2025 in numbers': 2.2, 'Today again': 0.6, '2036, second triangle': 0.7, 'Inside: paused before the pick-up': 1.2, 'Inside: Guardian steps in': 2.2, 'Both triangles, the first one grey': 1.1, 'World Direct logo': 1.8, 'The agent': 2.2, 'How Guardian works': 5 };
     const send = async (id) => { const b = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95)); await fetch(`/frame?id=${id}`, { method: 'POST', body: b }); };
@@ -20,7 +21,7 @@
     }
     await log(`story ${total.toFixed(2)} s, film ${(frames.length / fps).toFixed(2)} s, stops ${STOPS.map(s => s.name + ' ' + s.t.toFixed(2)).join(' | ')}`);
     if (only) { for (const v of only.split(',')) { const i = frames.findIndex(f => f[0] >= +v - 1e-6), f = frames[i < 0 ? frames.length - 1 : i]; story.draw(...f); await send((+v).toFixed(2).padStart(5, '0')); } }
-    else for (let i = 0; i < frames.length; i++) { story.draw(...frames[i]); await send(String(i).padStart(5, '0')); }
+    else { const [n, all] = (ask.get('share') || '0/1').split('/').map(Number), cut = q => Math.round(frames.length * q / all); for (let i = cut(n); i < cut(n + 1); i++) { story.draw(...frames[i]); await send(String(i).padStart(5, '0')); } }
     await fetch('/done', { method: 'POST' }); return;
   }
 

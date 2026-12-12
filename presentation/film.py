@@ -25,7 +25,7 @@ if not arguments.at:
     shutil.rmtree(place, ignore_errors = True)
 place.mkdir(parents = True, exist_ok = True)
 finished = threading.Event()
-trouble = []
+trouble, ends = [], []
 
 
 class Desk(http.server.SimpleHTTPRequestHandler):
@@ -52,7 +52,9 @@ class Desk(http.server.SimpleHTTPRequestHandler):
                 trouble.append(text)
                 finished.set()
         elif link.path == '/done':
-            finished.set()
+            ends.append(1)
+            if len(ends) == len(shares):
+                finished.set()
         self.send_response(200)
         self.send_header('Content-Length', '0')
         self.end_headers()
@@ -68,12 +70,15 @@ class Server(http.server.ThreadingHTTPServer):
 server = Server(('127.0.0.1', 0), Desk)
 threading.Thread(target = server.serve_forever, daemon = True).start()
 query = f'render=1&fps={arguments.fps}&w={arguments.width}' + (f'&at={arguments.at}' if arguments.at else '')
+shares = [''] if arguments.at else [f'&share={n}/3' for n in range(3)]        # three browsers side by side, each draws a third of the film
 with tempfile.TemporaryDirectory(ignore_cleanup_errors = True) as profile:
-    chrome = subprocess.Popen(['C:/Program Files/Google/Chrome/Application/chrome.exe', '--headless=new', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--mute-audio', '--no-first-run',
-        '--window-size=1920,1080', f'--user-data-dir={profile}', f'http://127.0.0.1:{server.server_port}/index.html?{query}'], stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL)
+    browsers = [subprocess.Popen(['C:/Program Files/Google/Chrome/Application/chrome.exe', '--headless=new', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--mute-audio', '--no-first-run',
+        '--window-size=1920,1080', f'--user-data-dir={profile}/{number}', f'http://127.0.0.1:{server.server_port}/index.html?{query}{share}'], stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL)
+        for number, share in enumerate(shares)]
     done = finished.wait(timeout = 900)
-    chrome.terminate()
-    chrome.wait(timeout = 20)
+    for browser in browsers:
+        browser.terminate()
+        browser.wait(timeout = 20)
 print('finished' if done and not trouble else 'stopped', len(list(place.glob('*.jpg'))), 'pictures')
 
 if arguments.ffmpeg and done and not trouble:

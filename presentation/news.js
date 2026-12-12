@@ -5,8 +5,8 @@ const NEWS = (() => {
   const GOLD = '#E9B949', GOLD_L = '#F6D57E', GOLD_D = '#C08F2A';
   const ITEMS = [
     { kind: 'door', date: '6 October 2026', place: 'Kufstein',
-      head: '78-year-old believes her grandson caused an accident',
-      text: 'The courier came to her door while she was still on the phone.',
+      head: '78-year-old hands money and jewellery to scammers',
+      text: 'They invented an accident of her grandson and kept her on the phone.',
       source: 'Reported by Tiroler Tageszeitung and 5min' },
     { kind: 'coins', date: '27 November 2025', place: 'Innsbruck',
       head: '87-year-old hands her gold coins to a stranger',

@@ -1,3 +1,4 @@
+// Pixel art: pixels() draws the agent's own scene with small pixels over a finished picture, size() lets the pixels grow out of the sharp logo.
 // The helper "Guardian": the symbol of the logo turns into the agent. Pure function of (k, live, talk, alpha).
 const AGENT = { make(THREE, kit) {
   const { COLOR, OUTLINES, wx, CY, K } = kit, WD = OUTLINES.wd, X0 = wx(112.8);
@@ -7,7 +8,8 @@ const AGENT = { make(THREE, kit) {
   const settle = t => { const c = 0.95; const u = t - 1; return t <= 0 ? 0 : t >= 1 ? 1 : mix(ease(t), 1 + (c + 1) * u * u * u + c * u * u, ease(t)); };
   const group = new THREE.Group(); group.position.set(X0, CY, 0);
   const L = p => [(p[0] - 112.8) * K, (33.65 - p[1]) * K];              // logo units -> local world units
-  const uniAlpha = { value: 1 };
+  const uniAlpha = { value: 1 }, uniMask = AGENT.mask;                     // mask 1: every part writes its number instead of its colour
+  const PX = 108 / 480, whole = v => Math.round(v) * PX;                  // one small pixel in world units: at rest everything moves by whole pixels
 
   // ---------- soft solid made from a ring of arcs {c, n, r} ----------
   const RINGS = 9;
@@ -17,17 +19,17 @@ const AGENT = { make(THREE, kit) {
       for (let r = 0; r < RINGS; r++) { const a = r * count, b = a + count; idx.push(a + i, b + i, b + j, a + i, b + j, a + j); } }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(idx);
-    const uniforms = { uColor: { value: new THREE.Color(color) }, uShade: { value: 0 }, uAlpha: uniAlpha, uGlow: { value: 0 }, uTop: { value: 0 } };
+    const uniforms = { uColor: { value: new THREE.Color(color) }, uShade: { value: 0 }, uAlpha: uniAlpha, uGlow: { value: 0 }, uTop: { value: 0 }, uMask: uniMask, uId: { value: order / 16 } };
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, transparent: true, side: THREE.DoubleSide,
       vertexShader: `varying vec3 n; varying vec3 v; varying vec3 q; void main(){ n = normalMatrix * normal; q = position; vec4 p = modelViewMatrix * vec4(position,1.); v = -p.xyz; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: `uniform vec3 uColor; uniform float uShade, uAlpha, uGlow, uTop; varying vec3 n; varying vec3 v; varying vec3 q;
-        void main(){ vec3 N = normalize(n), E = normalize(v); vec3 S = normalize(vec3(-.45,.75,.62));
-          float d = dot(N,S)*.5+.5, f = pow(1.-clamp(N.z,0.,1.),2.2);
-          vec3 c = uColor*mix(.66,1.06,smoothstep(.1,.95,d));
-          c = mix(c, vec3(.80,.91,1.), f*(.10+.42*smoothstep(-.1,.9,N.y)));
-          c += vec3(1.)*pow(max(dot(N,normalize(S+E)),0.),38.)*.30;
-          c *= 1. - .38*uTop*smoothstep(-5.5,4.5,q.y)*exp(-q.x*q.x/75.);
-          c = mix(c, uColor*1.04+.05, uGlow*.4);
+      fragmentShader: `uniform vec3 uColor; uniform float uShade, uAlpha, uGlow, uTop, uMask, uId; varying vec3 n; varying vec3 v; varying vec3 q;
+        void main(){ if (uMask > .5) { gl_FragColor = vec4(uId, 0., 0., 1.); return; }
+          vec3 N = normalize(n); float d = dot(N, normalize(vec3(-.45,.75,.62)));                 // a flat front has d = 0.58 and keeps the exact colour
+          float neck = uTop*step(length(vec2(q.x/11.5, (q.y-5.2)/6.2)), 1.);                      // the head throws a clear shadow on the chest
+          vec3 low = uColor*vec3(.52,.58,.68), mid = uColor*vec3(.76,.80,.86), high = mix(uColor, mix(uColor*1.5, vec3(.62,.86,1.), .6), .46), top = mix(uColor, vec3(.74,.92,1.), .62);
+          vec3 c = d < .02 ? low : d < .40 ? mid : d < .80 ? uColor : d < .955 ? high : top;
+          if (neck > .5) c = d < .40 ? low : mid;
+          c = mix(c, mix(uColor, vec3(1.), .22), uGlow*.5);
           gl_FragColor = vec4(mix(uColor, c, uShade), uAlpha); }` }));
     mesh.renderOrder = order; mesh.frustumCulled = false; parent.add(mesh);
     mesh.shape = (pts, z, half, bevel, shade) => {
@@ -57,28 +59,34 @@ const AGENT = { make(THREE, kit) {
 
   // ---------- flat pictures drawn in the shader ----------
   const picture = (w, h, body, uniforms, order, parent = group) => {
-    const u = Object.assign({ uAlpha: uniAlpha }, uniforms), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
+    const u = Object.assign({ uAlpha: uniAlpha, uMask: uniMask }, uniforms), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
       vertexShader: `varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
-      fragmentShader: `varying vec2 p; uniform float uAlpha; float box(vec2 q, vec2 b, float r){ vec2 d = abs(q)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; } float cov(float d){ return clamp(.5-d/fwidth(d),0.,1.); }\n` + body }));
+      fragmentShader: `varying vec2 p; uniform float uAlpha, uMask; float box(vec2 q, vec2 b, float r){ vec2 d = abs(q)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; } float cov(float d){ return clamp(.5-d/fwidth(d),0.,1.); }\n` + body.replace('void main(){', 'void main(){ if (uMask > .5) discard; ') }));
     m.renderOrder = order; m.frustumCulled = false; m.u = u; parent.add(m); return m; };
   const num = v => ({ value: v });
-  const shadow = picture(46, 9, `uniform float uK; uniform vec3 uC; void main(){ float d = length(p/vec2(17.,2.6)); gl_FragColor = vec4(uC, uAlpha*uK*.34*pow(1.-smoothstep(0.,1.12,d),1.5)); }`, { uK: num(0), uC: { value: new THREE.Color(COLOR.dark) } }, 1);
+  const shadow = picture(46, 9, `uniform float uK; uniform vec3 uC; void main(){ float d = length(p/vec2(15.,1.9)); float a = d < .55 ? .42 : d < .80 ? .28 : d < 1. ? .14 : 0.; gl_FragColor = vec4(uC, uAlpha*uK*a); }`, { uK: num(0), uC: { value: new THREE.Color(COLOR.dark) } }, 1);
 
   const M = { light: COLOR.light, blue: COLOR.blue, dark: COLOR.dark };
   const armL = solid(M.light, 48, 2), armR = solid(M.dark, 48, 2);
   const w3 = solid(M.dark, 3 * ARC, 3), w1 = solid(M.light, 4 * ARC, 4), w2 = solid(M.blue, 4 * ARC, 5);
   const head = new THREE.Group(); group.add(head);
   const ear = solid(M.blue, 48, 6, head), DOME = 61, skull = solid(M.dark, DOME + 2 * ARC, 7, head);
-  const face = picture(22, 13, `uniform float uOpen, uLine, uEye, uTalk, uBlink; uniform vec2 uLook; uniform vec3 uLight;
-    void main(){ vec2 b = vec2(mix(1.2,8.3,uLine), mix(.13,4.1,uOpen)); float d = box(p,b,min(b.y,3.7)); float a = cov(d)*smoothstep(0.,.12,uLine);
-      vec3 c = mix(vec3(.002,.052,.088), vec3(.010,.125,.195), smoothstep(-4.5,4.5,p.y));
-      float g = smoothstep(.05,-.05,abs(p.x*.86+p.y*.5+4.6)-1.15)*smoothstep(-1.,3.8,p.y); c += vec3(.10,.17,.22)*g*uOpen*.55;
-      float rim = smoothstep(.32,.0,abs(d+.16)); c = mix(c, uLight, rim*(.20+.45*smoothstep(-3.,4.,p.y)));
-      vec2 q = p-uLook; q.x = abs(q.x)-3.35; float h = max(.16, 1.95*uEye*(1.-uBlink));
-      float e = box(q, vec2(1.42+.15*uBlink+.06*uTalk,h), min(h,1.40)); float on = smoothstep(.02,.25,uEye)*step(d,0.);
-      c += vec3(.30,.55,.72)*exp(-max(e,0.)*1.15)*.42*on; c = mix(c, vec3(.965,.99,1.), cov(e)*on);
-      gl_FragColor = vec4(c, a*uAlpha); }`, { uOpen: num(0), uLine: num(0), uEye: num(0), uTalk: num(0), uBlink: num(0), uLook: { value: new THREE.Vector2() }, uLight: { value: new THREE.Color(COLOR.light) } }, 8, head);
-  const glow = picture(26, 26, `uniform float uG; uniform vec3 uC; void main(){ float d = length(p); gl_FragColor = vec4(uC, uAlpha*uG*pow(1.-smoothstep(1.5,9.,d),2.4)); }`, { uG: num(0), uC: { value: new THREE.Color(COLOR.lime) } }, 5.5);
+  const face = picture(22, 13, `uniform float uOpen, uLine, uEye, uBlink, uHappy; uniform vec2 uLook; uniform vec3 uLight;
+    void main(){ vec2 w = fwidth(p), g = floor(p/w+.5);                                            // g: whole small pixels counted from the middle of the face
+      vec2 b = floor(vec2(mix(1.2,8.1,uLine), mix(.2,4.1,uOpen))/w+.5), m = abs(g); vec2 r = max(m-b+min(b.y,11.), 0.); float R = min(b.y,11.);
+      float inside = step(length(r), R+.3)*step(m.x,b.x)*step(m.y,b.y); if (inside*uLine < .02) discard;
+      float rim = 1.-step(length(r), R-.9)*step(m.x,b.x-1.)*step(m.y,b.y-1.);
+      vec3 c = g.y > b.y*.25 ? vec3(.012,.145,.225) : vec3(.004,.085,.14);
+      float s = g.x+floor(g.y*.5); if (uOpen > .95 && g.y > 1. && ((s > 25. && s < 30.) || s == 32.)) c = vec3(.07,.25,.36);      // a reflection
+      if (rim > .5) c = g.y > 0. ? uLight : uLight*vec3(.42,.56,.66);
+      vec2 q = g-uLook; q.x = abs(q.x)-14.; float h = floor(8.*uEye*(1.-uBlink)+.5), x = abs(q.x), y = abs(q.y);
+      float eye = step(x,5.)*step(y,h); if (h > 3. && x+(y-h) > 3.5) eye = 0.;                           // corners cut in steps
+      float halo = step(x,6.)*step(y,h+1.)*(1.-step(h > 3. ? 5.5 : 99., x+(y-h)));
+      vec3 white = h > 3. && q.y < -h+3.5 ? vec3(.66,.86,.97) : vec3(.97,.995,1.);
+      if (uHappy > .5) { float v = q.y - 3. + floor(x*x*.12+.3); eye = step(x,6.)*step(abs(v),1.5); halo = step(x,7.)*step(abs(v),2.5); white = vec3(.97,.995,1.); }
+      if (uEye > .06 && rim < .5) { if (eye > .5) c = white; else if (halo > .5) c = vec3(.05,.30,.46); }
+      gl_FragColor = vec4(c, uAlpha); }`, { uOpen: num(0), uLine: num(0), uEye: num(0), uBlink: num(0), uHappy: num(0), uLook: { value: new THREE.Vector2() }, uLight: { value: new THREE.Color(COLOR.light) } }, 8, head);
+  const glow = picture(26, 26, `uniform float uG; uniform vec3 uC; void main(){ float d = length(p); float a = d < 4.1 ? .62 : d < 5.4 ? .36 : d < 6.9 ? .17 : 0.; gl_FragColor = vec4(uC, uAlpha*uG*a); }`, { uG: num(0), uC: { value: new THREE.Color(COLOR.lime) } }, 5.5);
   const dot = solid(COLOR.lime, 64, 9);
   const waves = picture(60, 26, `uniform float uT, uLive; uniform vec3 uC; void main(){ vec2 q = vec2(abs(p.x)-9.5,p.y); float r = length(q), a = abs(atan(q.y,q.x)), s = 0.;
       for(int i=0;i<3;i++){ float f = float(i), R = 6.6+f*2.5+.25*sin(uLive*5.-f*1.1), w = .40; float lim = .62;
@@ -97,24 +105,25 @@ const AGENT = { make(THREE, kit) {
 
   const update = (k, live = 0, talk = 0, alpha = 1) => {
     k = clamp(k); talk = clamp(talk); uniAlpha.value = clamp(alpha); group.visible = alpha > 0.001;
-    const idle = ease(span(k, 0.88, 1)), br = Math.sin(live * 1.7) * idle, vol = ease(span(k, 0.08, 0.62));
-    // body
-    const breathe = P => P.map(([x, y]) => [x * (1 + 0.008 * br), y + 0.16 * br * (y + 18) / 21]);
+    const idle = ease(span(k, 0.88, 1)), bump = v => Math.sin(Math.PI * clamp(v)), vol = ease(span(k, 0.08, 0.62));
+    // breathing in whole small pixels: first the chest, a little later the head
+    const beat = Math.sin(live * 1.7) * idle, lift = whole(1.35 * Math.sin(live * 1.7 - 0.5) * idle), chest = whole(0.9 * beat);
+    const breathe = P => P.map(([x, y]) => [x, y + chest * clamp((y + 18) / 12)]);
     const rad = 2.5 * vol, bev = 1.55 * vol, half = mix(0.025, 1.9, vol);
     w3.shape(poly(breathe(travel(A3, B3, k, 0.16, 0.72, -1.4)), rad), mix(0.5, -0.5, vol), half, bev, vol);
     w1.shape(poly(breathe(travel(A1, B1, k, 0.18, 0.74, -1.4)), rad), mix(0.52, 0.2, vol), half, bev, vol);
     w2.shape(poly(breathe(travel(A2, B2, k, 0.17, 0.73, -1.4)), rad), mix(0.54, 1.0, vol), half, bev, vol);
-    const neck = ease(span(k, 0.5, 0.85)); w1.u.uTop.value = w2.u.uTop.value = w3.u.uTop.value = neck;
-    // arms slide out from behind the chest
-    const ar = ease(span(k, 0.66, 0.95)); armL.visible = armR.visible = ar > 0.002;
-    [[armL, -1], [armR, 1]].forEach(([m, s]) => { const sw = Math.sin(live * 1.7 + 0.6 + s * 0.3) * 0.22 * idle, o = mix(-6.2, 0, ar), g = mix(0.55, 1, ar);
-      m.shape(capsule([s * (16.2 + o), -3.6 + sw + 0.3 * br], [s * (12.7 + o + sw * 0.6), -3.6 - 7.6 * g + sw], 1.75 * g), mix(-3.4, -1.2, ar), 1.3, 1.7 * g, 1); });
-    // head: the D turns by a quarter and rises
-    const t = ease(span(k, 0.07, 0.66)), up = settle(span(k, 0.07, 0.80)), R = mix(R0, HR, t), H = mix(38.8 * K, HH, t), HB = mix(0, HH, t);
-    const nod = Math.sin(live * 0.9) * idle, tilt = Math.sin(live * 0.63 + 1) * idle, speak = Math.sin(live * 6.2) * talk * idle;
-    head.position.set(Math.sin(Math.PI * t) * 5.2, HY * up + 0.32 * br + 0.14 * speak, mix(0.54, 1.6, vol) + Math.sin(Math.PI * t) * 5);
-    const bow = Math.sin(Math.PI * t);
-    head.rotation.set(0.035 * nod + 0.02 * speak - 0.12 * bow, 0.10 * tilt + 0.30 * bow, 0.022 * Math.sin(live * 0.8 + 2) * idle);
+    const neck = ease(span(k, 0.5, 0.85)); w1.u.uTop.value = w2.u.uTop.value = w3.u.uTop.value = neck > 0.5 ? 1 : 0;
+    // arms slide out from behind the chest; the left one waves once
+    const ar = ease(span(k, 0.66, 0.95)), hi = ease(span(live, 2.45, 2.95)) * (1 - ease(span(live, 4.35, 4.95))) * ease(span(k, 0.86, 0.97)); armL.visible = armR.visible = ar > 0.002;
+    const swing = 0.30 * Math.sin((live - 2.95) * 8.4) * ease(span(live, 2.8, 3.1)) * (1 - ease(span(live, 4.2, 4.5)));
+    [[armL, -1], [armR, 1]].forEach(([m, s]) => { const o = mix(-6.2, 0, ar), g = mix(0.55, 1, ar), w = s < 0 ? hi : 0, x = s * (16.2 + o) - 0.5 * w, y = -3.6 + chest + 0.9 * w, q = -1.139 - 3.05 * w - swing * w, len = 8.37 * g;
+      const dir = s < 0 ? Math.cos(q) : -Math.cos(q); m.shape(capsule([x, y], [x + dir * len, y + Math.sin(q) * len], 1.75 * g), mix(-3.4, -1.2, ar), 1.3, 1.7 * g, 1); });
+    // head: the D slides up along its slanted gap first and turns when it is free
+    const t = ease(span(k, 0.24, 0.72)), up = settle(span(k, 0.02, 0.56)), R = mix(R0, HR, t), H = mix(38.8 * K, HH, t), HB = mix(0, HH, t);
+    const rise = HY * up + 6 * Math.sin(Math.PI * ease(span(k, 0.04, 0.74))), bow = Math.sin(Math.PI * t);
+    head.position.set(0.72 * rise * (1 - t), rise + lift, mix(0.54, 1.6, vol) + bow * 5);
+    head.rotation.set(-0.10 * bow, 0.22 * bow, 0);
     const turn = Math.PI / 2 * t, co = Math.cos(turn), si = Math.sin(turn), rot = p => [p[0] * co - p[1] * si, p[0] * si + p[1] * co];
     const ring = Array.from({ length: DOME }, (_, i) => { const q = Math.PI / 2 - Math.PI * i / (DOME - 1) + turn; return { x: 0, y: 0, r: R, nx: Math.cos(q), ny: Math.sin(q) }; });
     const PA = [-H, -R], PB = [-HB, R], ex = PB[0] - PA[0], ey = PB[1] - PA[1], el = Math.hypot(ex, ey), nAB = rot([-ey / el, ex / el]), hr = 5.2 * vol;
@@ -122,21 +131,56 @@ const AGENT = { make(THREE, kit) {
     skull.shape(pts, 0, mix(0.025, 3.1, vol), 4.3 * vol, vol);
     // ear pad on the other side, comes out from behind the head
     const eo = ease(span(k, 0.68, 0.92)); ear.visible = eo > 0.002; ear.shape(capsule([-mix(7, SIDE - 0.5, eo), -2.4], [-mix(7, SIDE - 0.5, eo), 1.2], 1.6), 0, 1.6, 1.5, 1);
-    // visor and eyes
+    // visor and eyes, everything in whole small pixels
     const u = face.u; face.position.set(0, -0.3, mix(0.025, 3.1, vol) + 0.06); face.visible = k > 0.6;
-    u.uLine.value = ease(span(k, 0.64, 0.78)); u.uOpen.value = ease(span(k, 0.73, 0.89)); u.uEye.value = ease(span(k, 0.83, 0.97)) * (1 + 0.07 * speak);
-    const c1 = live % 3.7, c2 = (live + 1.3) % 8.9, bl = c => c > 2.6 && c < 2.84 ? Math.sin((c - 2.6) / 0.24 * Math.PI) : 0;
-    u.uBlink.value = Math.max(bl(c1), bl(c2)) * idle; u.uTalk.value = talk; u.uLook.value.set(0.45 * tilt, 0.05 + 0.22 * nod + 0.1 * speak);
+    u.uLine.value = ease(span(k, 0.64, 0.78)); u.uOpen.value = ease(span(k, 0.73, 0.89)); u.uEye.value = ease(span(k, 0.83, 0.97));
+    const c1 = (live + 0.4) % 3.7, c2 = (live + 1.3) % 8.9, bl = c => c > 2.6 && c < 2.84 ? Math.sin((c - 2.6) / 0.24 * Math.PI) : 0;
+    u.uHappy.value = live > 3.25 && live < 4.35 && idle > 0.99 ? 1 : 0; u.uBlink.value = Math.max(bl(c1), bl(c2), bump((live - 3.13) / 0.24), bump((live - 4.23) / 0.24)) * idle;
+    const gaze = (a, b) => ease(span(live % 9.7, a, a + 0.18)) * (1 - ease(span(live % 9.7, b, b + 0.18)));   // a look to the name, later one to the other side
+    u.uLook.value.set(Math.round(4 * gaze(5.3, 6.7) - 3 * gaze(7.7, 8.6)) * idle, Math.round(1 * gaze(5.3, 6.7)));
     // the light: lifts off first, flies over the head, lands at its side
     const s = ease(span(k, 0, 0.74)), pulse = 0.5 + 0.5 * Math.sin(live * 2.4), dr = mix(dotR, 2.75, s);
-    const a = [dotA[0] + 3, 25], b = [SIDE + 12, HY + 12], e = [SIDE + head.position.x * idle, HY - 0.6 + (head.position.y - HY) * idle], v = 1 - s;
+    const a = [dotA[0] + 22, 28], b = [SIDE + 18, HY + 10], e = [SIDE, HY - 0.6 + lift], v = 1 - s;
     const dx = v * v * v * dotA[0] + 3 * v * v * s * a[0] + 3 * v * s * s * b[0] + s * s * s * e[0], dy = v * v * v * dotA[1] + 3 * v * v * s * a[1] + 3 * v * s * s * b[1] + s * s * s * e[1];
     const dz = mix(0.54, 6.6, ease(span(k, 0, 0.4))), dv = ease(span(k, 0, 0.35));
     dot.shape(Array.from({ length: 64 }, (_, i) => { const q = i / 64 * Math.PI * 2; return { x: dx, y: dy, r: dr, nx: Math.cos(q), ny: Math.sin(q) }; }), dz, mix(0.025, 1.3, dv), 2.3 * dv, dv);
-    dot.u.uGlow.value = idle * (0.35 * pulse + 0.4 * talk); glow.position.set(dx, dy, -2.5); glow.u.uG.value = ease(span(k, 0.8, 1)) * (0.42 + 0.2 * pulse + 0.25 * talk);
+    dot.u.uGlow.value = idle * Math.round(2 * pulse) / 2 * 0.6; { const g = (122.6 + 2.5) / (122.6 - dz - 1.3); glow.position.set(24 + (dx - 24) * g, 3 + (dy - 3) * g, -2.5); }        // seen from the camera exactly behind the light
+    glow.u.uG.value = ease(span(k, 0.8, 1)) * (0.7 + 0.15 * Math.round(2 * pulse) + 0.2 * talk);
     waves.position.set(0, HY - 0.6, -3); waves.u.uT.value = talk * idle * 1.0; waves.u.uLive.value = live; waves.visible = talk * idle > 0.002;
-    shadow.position.set(0, -20.2, -4); shadow.u.uK.value = ease(span(k, 0.3, 0.9)) * (1 - 0.05 * br);
+    shadow.position.set(0, -20.2, -4); shadow.u.uK.value = ease(span(k, 0.3, 0.9));
   };
   update(0, 0, 0, 1);
   return { group, update };
-} };
+},
+  mask: { value: 0 },
+  // screen pixels per small pixel (at 1080 lines) on the way k from the sharp logo to the agent
+  size(k) { return k < 0.03 ? 1 : k < 0.09 ? 2 : k < 0.15 ? 3 : 4; },
+  // draws a scene that holds only the agent over target, in small pixels, with a dark line of one small pixel
+  pixels(THREE, renderer) {
+    const make = () => new THREE.WebGLRenderTarget(480, 270, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), small = make(), part = make();
+    const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, premultipliedAlpha: true,
+      uniforms: { img: { value: small.texture }, ids: { value: part.texture }, px: { value: new THREE.Vector2() }, line: { value: 1 } },
+      vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `varying vec2 u; uniform sampler2D img, ids; uniform vec2 px; uniform float line;
+        float id(vec2 p){ return floor(texture2D(ids, p).r * 16. + .5); }
+        void main(){ vec2 p = (floor(u / px) + .5) * px; vec4 c = texture2D(img, p); float m = id(p);
+          if (m > .5) { float l = id(p - vec2(px.x, 0.)), r = id(p + vec2(px.x, 0.)), o = id(p + vec2(0., px.y)), b = id(p - vec2(0., px.y));
+            float rim = min(min(l, r), min(o, b)) < .5 ? 1. : 0., over = max(max(l, r), max(o, b)) > m + .5 ? 1. : 0.;     // the line lies at the outside and on the part that is behind
+            c.rgb = mix(c.rgb, c.rgb * vec3(.34, .40, .50), line * max(rim, over)); }
+          gl_FragColor = c; }` });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), page = new THREE.Scene(), flat = new THREE.Camera(); quad.frustumCulled = false; page.add(quad);
+    const before = new THREE.Color();
+    return { draw(target, scene, camera, w, h, size = 4) {
+      const was = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(), s = Math.max(1, Math.round(size * h / 1080)); renderer.getClearColor(before); renderer.autoClear = false;
+      if (size <= 1) { renderer.setRenderTarget(target || null); renderer.clearDepth(); renderer.render(scene, camera); }       // the sharp logo, smooth edges like the rest of the film
+      else {
+        const W = Math.max(1, Math.ceil(w / s)), H = Math.max(1, Math.ceil(h / s)); [small, part].forEach(q => { if (q.width !== W || q.height !== H) q.setSize(W, H); });
+        renderer.setClearColor(0x000000, 0);
+        AGENT.mask.value = 1; renderer.setRenderTarget(part); renderer.clear(); renderer.render(scene, camera);
+        AGENT.mask.value = 0; renderer.setRenderTarget(small); renderer.clear(); renderer.render(scene, camera);
+        mat.uniforms.px.value.set(1 / W, 1 / H); mat.uniforms.line.value = Math.min(1, (size - 1) / 3);
+        renderer.setRenderTarget(target || null); renderer.render(page, flat);
+      }
+      renderer.setClearColor(before, alpha); renderer.autoClear = auto; renderer.setRenderTarget(was);
+    } };
+  } };

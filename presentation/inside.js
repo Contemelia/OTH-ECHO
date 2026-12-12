@@ -1,4 +1,4 @@
-// The scenes inside the two triangles: an evening living room as fine pixel art, and a sharp phone in front of it.
+// The scenes inside the two triangles: an evening living room as fine pixel art, and a phone in the same small pixels in front of it.
 const INSIDE = (() => {
   const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
   const ease = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * k * (k * (k * 6 - 15) + 10); };
@@ -220,7 +220,7 @@ const INSIDE = (() => {
     const camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 40);
     return { scene, camera, pose(t, live, stop) {
       const breath = Math.sin(live * 1.7) * 0.5, look = ease(t, 0.85, 1.6), answer = stop ? 0 : 1, go = stop ? ease(t, 1.25, 2.85) : ease(t, 1.25, 2.2);
-      const lift = answer * ease(t, 2.2, 3.0), mood = answer * ease(t, 2.6, 3.8), hold = answer * ease(t, 2.12, 2.28);
+      const lift = answer * ease(t, 2.2, 3.35), mood = answer * ease(t, 2.9, 4.0), hold = answer * ease(t, 2.12, 2.28);
       torso.rotation.set(0.03 + 0.2 * go * (1 - lift) + 0.17 * mood + breath * 0.012, 0.18 * go * (1 - lift), -0.16 * go * (1 - lift) - 0.02 * mood);
       head.rotation.set(0.1 + 0.16 * look * (1 - lift) + 0.2 * mood + breath * 0.012, mix(-0.12, 0.62, look) * (1 - lift) + 0.06 * lift, -0.06 * look - 0.06 * lift);
       const bl = live - Math.floor(live / 2.9) * 2.9, shut = 1 - Math.exp(-Math.pow((bl - 1.9) / 0.07, 2)) * 0.92;
@@ -239,98 +239,132 @@ const INSIDE = (() => {
       seat.updateMatrixWorld(true); const q = near.palm.getWorldQuaternion(new THREE.Quaternion());
       const P = near.palm.localToWorld(V(0, 0.055, 0.026)), ringing = 1 - answer * ease(t, 2.5, 2.7), buzz = ringing * Math.pow(Math.max(0, Math.sin(live * 4.2)), 2);
       phone.position.copy(home).lerp(P, hold); phone.quaternion.copy(flat).slerp(q, Math.max(hold * 0.15, lift)); phone.position.x += Math.sin(live * 70) * 0.0015 * buzz * (1 - hold);
-      lit.material.color.setRGB(0.5 + 0.2 * buzz, 0.75 + 0.15 * buzz, 0.95); ring.intensity = (0.5 + 0.6 * buzz) * (1 - lift * 0.7);
+      const dark = 1 - 0.74 * answer * ease(t, 1.95, 2.3); lit.material.color.setRGB((0.5 + 0.2 * buzz) * dark, (0.75 + 0.15 * buzz) * dark, 0.95 * dark); ring.intensity = (0.5 + 0.6 * buzz) * (1 - lift * 0.7);
       const flick = 1 + 0.012 * Math.sin(live * 9.1) * Math.sin(live * 2.3), L = mix(1, 0.34, mood) * flick;
       spot.intensity = 0.95 * L; bulb.intensity = 1.05 * L; shade.material.color.setRGB(mix(0.72, 1, L), mix(0.46, 0.85, L), mix(0.27, 0.58, L)); fill.intensity = 0.62 * mix(1, 0.45, mood); red.intensity = 0.62 * mood * (1 + 0.06 * Math.sin(live * 2.2)); moon.intensity = 0.32 + 0.1 * mood;
       const push = ease(t, -0.5, 3.2); camera.position.set(0.36 + 0.02 * push, 1.2, 4.35 - 0.16 * push); camera.lookAt(0.36, 0.95, 0); camera.updateProjectionMatrix(); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     } };
   }
 
-  // ---------------------------------------------------------------- the big phone
-  function buildPhone(THREE, kit) {
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(20, 16 / 9, 0.1, 60); camera.position.set(0, 0, 10);
-    const limeRGB = new THREE.Color((kit.colors || {}).lime === undefined ? 0xafca0b : kit.colors.lime), NAME = kit.font || 'Titillium Web', FONT = `"${NAME}", sans-serif`;
-    const rgba = a => `rgba(${Math.round(limeRGB.r * 255)},${Math.round(limeRGB.g * 255)},${Math.round(limeRGB.b * 255)},${a})`;
-    const W = 1.24, H = 2.62, RAD = 0.2, EDGE = 0.036, SW = W - 2 * EDGE, SH = H - 2 * EDGE, CW = 1024, CH = Math.round(CW * SH / SW), U = SW / CW;
-    const rr = (w, h, r) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, PI / 2, PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, PI, 1.5 * PI); return s; };
-    const body = new THREE.Group(); body.position.set(1.8, 0.1, 0); scene.add(body);
-    const metal = new THREE.ShaderMaterial({ uniforms: { red: { value: 0 }, grey: { value: 0 } },
-      vertexShader: 'varying vec3 n; varying vec3 p; void main(){ n = normalize(normalMatrix * normal); p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 n; varying vec3 p; uniform float red, grey; void main(){ vec3 m = normalize(n); float a = smoothstep(-0.2, 1.0, m.y * 0.55 - m.x * 0.6 + 0.25); float s = smoothstep(0.55, 0.75, m.z) * (1.0 - smoothstep(0.8, 1.0, m.z)); vec3 c = mix(vec3(0.16, 0.21, 0.27), vec3(0.74, 0.81, 0.88), a) + 0.22 * s; c *= 0.86 + 0.2 * smoothstep(-1.3, 1.3, p.y); c = mix(c, c * vec3(1.15, 0.55, 0.55), red * 0.7); float l = dot(c, vec3(0.3, 0.59, 0.11)); gl_FragColor = vec4(mix(c, l * vec3(0.85, 0.97, 1.06), grey), 1.0); }' });
-    const shell = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(W, H, RAD), { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.018, bevelSegments: 6, curveSegments: 32 }), metal); shell.position.z = -0.09; body.add(shell);
-    [[W / 2 + 0.018, 0.45, 0.34], [-W / 2 - 0.018, 0.62, 0.2], [-W / 2 - 0.018, 0.34, 0.2]].forEach(k => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.016, k[2], 0.03), metal); b.position.set(k[0], k[1], -0.055); body.add(b); });
-    const glass = new THREE.Mesh(new THREE.ShapeGeometry(rr(W, H, RAD), 32), new THREE.MeshBasicMaterial({ color: 0x05080c })); glass.position.z = 0.003; body.add(glass);
-    const cv = canvas(CW, CH), g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8;
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); screen.position.z = 0.007; screen.renderOrder = 2; body.add(screen);
+  // ---------------------------------------------------------------- the big phone: pixel art, one unit of this scene is one small pixel
+  const FONT = {
+    U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.', n: '.....|.....|#.##.|##..#|#...#|#...#|#...#', k: '#...|#...|#..#|#.#.|##..|#.#.|#..#', o: '.....|.....|.###.|#...#|#...#|#...#|.###.', w: '.....|.....|#...#|#...#|#.#.#|#.#.#|.#.#.',
+    u: '.....|.....|#...#|#...#|#...#|#..##|.##.#', m: '.......|.......|#.##.#.|##.##.#|#..#..#|#..#..#|#..#..#', b: '#....|#....|#.##.|##..#|#...#|#...#|####.', e: '.....|.....|.###.|#...#|#####|#....|.###.', r: '....|....|#.##|##..|#...|#...|#...',
+    I: '###|.#.|.#.|.#.|.#.|.#.|###', c: '.....|.....|.###.|#....|#....|#...#|.###.', i: '#|.|#|#|#|#|#', g: '.....|.....|.####|#...#|#...#|.####|....#|.###.', a: '.....|.....|.###.|....#|.####|#...#|.####', l: '#.|#.|#.|#.|#.|#.|.#',
+    D: '####.|#...#|#...#|#...#|#...#|#...#|####.', A: '.###.|#...#|#...#|#####|#...#|#...#|#...#', p: '.....|.....|#.##.|##..#|#...#|####.|#....|#....', t: '.#..|.#..|###.|.#..|.#..|.#.#|..#.', ' ': '..', ':': '.|.|#|.|#|.|.',
+    0: '.###.|#...#|#...#|#...#|#...#|#...#|.###.', 1: '..#..|.##..|..#..|..#..|..#..|..#..|.###.', 2: '.###.|#...#|....#|...#.|..#..|.#...|#####', 3: '.###.|#...#|....#|..##.|....#|#...#|.###.', 4: '...#.|..##.|.#.#.|#..#.|#####|...#.|...#.',
+    5: '#####|#....|####.|....#|....#|#...#|.###.', 6: '.###.|#....|####.|#...#|#...#|#...#|.###.', 7: '#####|....#|...#.|...#.|..#..|..#..|..#..', 8: '.###.|#...#|#...#|.###.|#...#|#...#|.###.', 9: '.###.|#...#|#...#|#...#|.####|....#|.###.',
+  };
+  Object.keys(FONT).forEach(k => { FONT[k] = FONT[k].split('|'); });
+  const ICON = {
+    down: ['....#########....', '..#############..', '.###############.', '#################', '######.....######', '#####.......#####', '.###.........###.'],
+    up: ['..##.........', '.####........', '#####........', '#####........', '####.........', '####.........', '.####........', '.#####...#...', '..#####.###..', '...#########.', '....#########', '.....#######.', '.......####..'],
+    keys: [['#...###....', '.#.#####...', '..#.####...', '...#.###...', '.#..#.##.#.', '.#...#.#.#.', '..#...#.#..', '...###.#...', '.....#..#..', '...#####.#.'],
+      ['##..##..##', '##..##..##', '..........', '..........', '##..##..##', '##..##..##', '..........', '..........', '##..##..##', '##..##..##'],
+      ['....#....#.', '...##..#..#', '#####...#.#', '#####.#.#.#', '#####.#.#.#', '#####.#.#.#', '#####...#.#', '...##..#..#', '....#....#.'],
+      ['....##....', '....##....', '....##....', '....##....', '##########', '##########', '....##....', '....##....', '....##....', '....##....'],
+      ['#######....', '########..#', '########.##', '###########', '###########', '########.##', '########..#', '#######....'],
+      ['...####...', '..######..', '..######..', '..######..', '...####...', '..........', '..######..', '.########.', '##########', '##########']],
+  };
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // distance of a pixel centre to the edge of a rounded box, below 0 = inside
+  const edgeOf = (x, y, bx, by, w, h, r) => { const a = Math.abs(x + 0.5 - bx - w / 2) - w / 2 + r, b = Math.abs(y + 0.5 - by - h / 2) - h / 2 + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
 
-    const handset = (c, x, y, s, turn) => {
-      c.save(); c.translate(x, y); c.rotate(turn); c.scale(s, s); c.fillStyle = '#fff'; c.beginPath();
-      c.moveTo(-1, 0.1); c.bezierCurveTo(-0.95, -0.55, 0.95, -0.55, 1, 0.1); c.lineTo(1, 0.3); c.quadraticCurveTo(1, 0.46, 0.84, 0.43); c.lineTo(0.56, 0.37); c.quadraticCurveTo(0.43, 0.34, 0.43, 0.21); c.lineTo(0.42, 0.02);
-      c.quadraticCurveTo(0, -0.12, -0.42, 0.02); c.lineTo(-0.43, 0.21); c.quadraticCurveTo(-0.43, 0.34, -0.56, 0.37); c.lineTo(-0.84, 0.43); c.quadraticCurveTo(-1, 0.46, -1, 0.3); c.closePath(); c.fill(); c.restore();
+  function buildPhone(THREE, kit) {
+    const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-240, 240, 135, -135, 0.1, 40); camera.position.z = 10;
+    const LIME = (kit.colors || {}).lime === undefined ? 0xafca0b : new THREE.Color(kit.colors.lime).getHex(), PW = 104, PH = 208, LEFT = 327, TOP = 27;
+    // a picture made of pixels: left and top count from the upper left corner of the 480 x 270 picture (or of the parent)
+    const sprite = (w, h, back = 0) => {
+      const data = new Uint8Array(w * h * 4), tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+      const wipe = () => { const [r, g, b] = hex(back); for (let i = 0; i < data.length; i += 4) { data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 0; } }; wipe();
+      const put = (x, y, c, a = 1) => {
+        if (x < 0 || y < 0 || x >= w || y >= h || a <= 0) return; const i = ((h - 1 - y) * w + x) * 4, o = data[i + 3] / 255, n = a + o * (1 - a), q = hex(c);
+        for (let k = 0; k < 3; k++) data[i + k] = Math.round((q[k] * a + data[i + k] * o * (1 - a)) / n); data[i + 3] = Math.round(n * 255);
+      };
+      const each = f => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f(x, y); };
+      const round = (bx, by, bw, bh, r, c, a = 1) => { for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) if (edgeOf(x, y, bx, by, bw, bh, r) < 0) put(x, y, c, a); };
+      const rows = (m, x, y, c, a = 1, s = 1) => m.forEach((row, j) => { for (let i = 0; i < row.length * s; i++) if (row[Math.floor(i / s)] === '#') for (let k = 0; k < s; k++) put(x + i, y + j * s + k, c, a); });
+      const long = (t, s = 1) => [...t].reduce((n, k) => n + (FONT[k][0].length + 1) * s, -s);
+      const text = (t, x, y, c, a = 1, s = 1) => { [...t].forEach(k => { rows(FONT[k], x, y, c, a, s); x += (FONT[k][0].length + 1) * s; }); };
+      const middle = (t, x, y, c, a = 1, s = 1) => text(t, Math.round(x - long(t, s) / 2), y, c, a, s);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); mesh.frustumCulled = false;
+      tex.needsUpdate = true; return { mesh, tex, put, each, round, rows, text, middle, wipe, w, h };
     };
-    const R = 112, BY = CH - 330, LX = 258, RX = CW - 258;
+    const place = (p, s, x, y, order) => { s.mesh.position.set(x + s.w / 2, -y - s.h / 2, 0); s.mesh.renderOrder = order; p.add(s.mesh); return s; };
+    const body = new THREE.Group(); body.position.set(LEFT - 240, 135 - TOP, 0); scene.add(body);
+
+    // behind the phone: shadow, red light, two rings
+    const M = 34, shadow = place(body, sprite(PW + 2 * M, PH + 2 * M, 0x04101c), -M - 3, -M + 5, 1), redGlow = place(body, sprite(PW + 2 * M, PH + 2 * M, 0xe5383b), -M, -M, 2);
+    shadow.each((x, y) => { const d = edgeOf(x, y, M, M, PW, PH, 16); if (d < 10) shadow.put(x, y, 0x04101c, d < 0 ? 0.5 : [0.42, 0.33, 0.23, 0.14, 0.06][Math.floor(d / 2)]); });
+    redGlow.each((x, y) => { const d = edgeOf(x, y, M, M, PW, PH, 16), k = Math.floor(Math.max(d, 0) / 4); if (k < 8) redGlow.put(x, y, 0xe5383b, 0.62 * Math.pow(1 - k / 8, 1.7)); });
+    const ringOf = []; for (let d = 2; d <= 17; d++) { const s = sprite(PW + 2 * M, PH + 2 * M, 0xbfe0fb); s.each((x, y) => { const e = edgeOf(x, y, M - d, M - d, PW + 2 * d, PH + 2 * d, 16 + d); if (e < 0 && e >= -2) s.put(x, y, 0xbfe0fb); }); ringOf.push(s.tex); }
+    const rings = [0, 1].map(() => place(body, sprite(PW + 2 * M, PH + 2 * M), -M, -M, 3).mesh);
+
+    // the phone itself
+    const P = 4, pic = place(body, sprite(PW + 2 * P, PH + 2 * P, 0x0a1320), -P, -P, 5), WALLPAPER = [0x5b93c3, 0x4583b5, 0x2d72a6, 0x146296, 0x075483, 0x05466f, 0x043a5d, 0x032e4b];
+    const XD = 28.5, XA = 75.5, YB = 163.5, BR = 13.5;
     const paint = (call, sec, cold, mood) => {
-      const tint = (h, a = 1) => { const [r, gr, b] = hex(h), l = 0.3 * r + 0.59 * gr + 0.11 * b; return `rgba(${Math.round(mix(r, l * 0.86, cold))},${Math.round(mix(gr, l * 0.97, cold))},${Math.round(mix(b, Math.min(255, l * 1.07), cold))},${a})`; };
-      g.save(); g.clearRect(0, 0, CW, CH); g.beginPath(); g.roundRect(0, 0, CW, CH, (RAD - EDGE) / U); g.clip();
-      const bg = g.createLinearGradient(0, 0, 0, CH); bg.addColorStop(0, tint(0x0a4a73)); bg.addColorStop(0.55, tint(0x053a5c)); bg.addColorStop(1, tint(0x02243a)); g.fillStyle = bg; g.fillRect(0, 0, CW, CH);
-      const cloud = (x, y, q, h, a) => { const s = g.createRadialGradient(x, y, 0, x, y, q); for (let i = 0; i <= 8; i++) { const k = i / 8; s.addColorStop(k, tint(h, a * (1 + Math.cos(PI * k)) / 2)); } g.fillStyle = s; g.fillRect(0, 0, CW, CH); };
-      cloud(150, 260, 900, 0x6ea1cf, 0.75); cloud(960, 900, 820, 0x006ead, 0.85); cloud(200, 1650, 800, 0x0a5f92, 0.55); if (mood > 0) cloud(CW, CH * 0.45, 1300, 0xb0222c, 0.6 * mood);
-      g.fillStyle = g.strokeStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `600 44px ${FONT}`; g.fillText('18:12', 180, 92);
-      for (let i = 0; i < 4; i++) { const h = 12 + i * 8; g.beginPath(); g.roundRect(762 + i * 14, 108 - h, 9, h, 3); g.fill(); }
-      g.lineWidth = 3.5; g.globalAlpha = 0.75; g.beginPath(); g.roundRect(834, 74, 66, 34, 10); g.stroke(); g.beginPath(); g.roundRect(904, 84, 5, 14, 3); g.fill(); g.globalAlpha = 1; g.beginPath(); g.roundRect(840, 80, 42, 22, 5); g.fill();
-      g.fillStyle = '#04070b'; g.beginPath(); g.roundRect(CW / 2 - 130, 52, 260, 76, 38); g.fill(); g.fillStyle = '#122436'; g.beginPath(); g.arc(CW / 2 + 88, 90, 17, 0, 7); g.fill(); g.fillStyle = '#2a4d70'; g.beginPath(); g.arc(CW / 2 + 84, 86, 6, 0, 7); g.fill();
+      const tint = h => { const [r, g, b] = hex(h), l = 0.3 * r + 0.59 * g + 0.11 * b; return Math.round(mix(r, l * 0.86, cold)) << 16 | Math.round(mix(g, l * 0.97, cold)) << 8 | Math.round(mix(b, Math.min(255, l * 1.07), cold)); };
+      const blend = (a, b, k) => { const p = hex(a), q = hex(b); return Math.round(mix(p[0], q[0], k)) << 16 | Math.round(mix(p[1], q[1], k)) << 8 | Math.round(mix(p[2], q[2], k)); };
+      const O = P, warm = h => tint(blend(h, 0x8c3a44, mood * 0.45)), c = pic; c.wipe();
+      const disc = (x, y, r, h, a = 1) => c.round(Math.round(x - r) + O, Math.round(y - r) + O, Math.round(2 * r), Math.round(2 * r), r, h, a);
+      // side of the body, buttons, frame
+      [[3, 2, 0x0b131d], [2, 1, 0x3a4858], [1, 1, 0x55677a]].forEach(k => c.round(O + k[0], O + k[1], PW, PH, 16, warm(k[2])));
+      [[-1, 46, 16], [-1, 67, 16]].forEach(k => c.round(O + k[0], O + k[1], 2, k[2], 0.5, warm(0x8c9eb0)));
+      c.round(O, O, PW, PH, 16, warm(0x2c3947));
+      c.each((x, y) => {
+        const X = x - O, Y = y - O, d = edgeOf(X, Y, 0, 0, PW, PH, 16); if (d >= -1) return;
+        if (d >= -3) { const k = (PW - X) / PW * 0.55 + (PH - Y) / PH * 0.45; c.put(x, y, warm(d >= -2 ? (k > 0.72 ? 0xf2f7fb : k > 0.45 ? 0xcdd9e4 : k > 0.25 ? 0x9fb0c0 : 0x7d8fa1) : (k > 0.6 ? 0xa9bac9 : 0x71839a))); return; }
+        const e = edgeOf(X, Y, 6, 6, PW - 12, PH - 12, 11); if (e >= 0) { c.put(x, y, 0x070b11); return; }
+        const b = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16, v = clamp((Y - 6) / (PH - 12) * 0.86 + (X - 6) / (PW - 12) * 0.2 - 0.02) * 7, n = Math.floor(v), f = v - n, step = Math.min(7, n + (f > 0.62 + 0.38 * b ? 1 : 0));
+        let q = WALLPAPER[step]; if (mood > 0) { const r = mood * clamp(1.15 - Math.hypot((X - PW) / 100, (Y - 105) / 120)) * 5, i = Math.floor(r) + (r - Math.floor(r) > 0.5 + 0.5 * b ? 1 : 0); q = blend(q, 0xa3222e, i * 0.14); }
+        c.put(x, y, tint(q));
+      });
+      const white = 0xffffff, ink = tint(blend(0x03263f, 0x3a1020, mood * 0.6));
+      // top line
+      c.text('18:12', 13 + O, 12 + O, white); c.round(41 + O, 11 + O, 22, 9, 4.5, 0x05080d); c.round(56 + O, 14 + O, 3, 3, 1.5, 0x24425f); c.put(56 + O, 14 + O, 0x5d8db5);
+      for (let i = 0; i < 4; i++) for (let j = 0; j <= 1 + i * 1.7; j++) c.put(67 + i * 2 + O, 18 - j + O, white);
+      c.round(77 + O, 12 + O, 13, 7, 1.5, white); c.round(78 + O, 13 + O, 11, 5, 0.5, tint(0x2d72a6)); c.round(79 + O, 14 + O, 7, 3, 0, white); for (let j = 14; j < 17; j++) c.put(90 + O, j + O, white);
       // caller
-      const ay = mix(590, 440, call), ar = mix(168, 130, call); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(CW / 2, ay, ar, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.38)'; g.lineWidth = 3; g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 11 * ar / 168; g.lineCap = 'round'; g.beginPath(); g.arc(CW / 2, ay - ar * 0.22, ar * 0.27, 0, 7); g.stroke(); g.beginPath(); g.arc(CW / 2, ay + ar * 0.72, ar * 0.52, PI * 1.06, PI * 1.94); g.stroke();
-      const ty = ay + ar + 130; g.fillStyle = '#fff'; g.font = `600 100px ${FONT}`; g.fillText('Unknown number', CW / 2, ty);
-      g.font = `400 54px ${FONT}`; g.globalAlpha = 0.8 * clamp(1 - call * 2); g.fillText('Incoming call', CW / 2, ty + 98); g.globalAlpha = 0.9 * clamp(call * 2 - 1); g.fillText(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, CW / 2, ty + 98); g.globalAlpha = 1;
-      // controls of the running call
-      const on = clamp(call * 1.6 - 0.6); if (on > 0) ['Mute', 'Keypad', 'Speaker', 'Add call', 'Video', 'Contacts'].forEach((name, i) => {
-        const x = CW / 2 + (i % 3 - 1) * 270, y = 1060 + Math.floor(i / 3) * 300 + 50 * (1 - on); g.globalAlpha = on; g.fillStyle = 'rgba(255,255,255,.17)'; g.beginPath(); g.arc(x, y, 88, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `400 38px ${FONT}`; g.fillText(name, x, y + 128);
-        g.save(); g.translate(x, y); g.strokeStyle = '#fff'; g.lineWidth = 6.5; g.lineJoin = 'round'; g.beginPath();
-        if (i === 0) { g.roundRect(-13, -38, 26, 48, 13); g.moveTo(-25, -4); g.arc(0, -4, 25, PI, 0, true); g.moveTo(0, 21); g.lineTo(0, 36); g.moveTo(-32, -34); g.lineTo(32, 32); g.stroke(); }
-        else if (i === 1) { for (let k = 0; k < 9; k++) { const u = (k % 3 - 1) * 25, v = (Math.floor(k / 3) - 1) * 25; g.moveTo(u + 6, v); g.arc(u, v, 6, 0, 7); } g.fill(); }
-        else if (i === 2) { g.moveTo(-34, -11); g.lineTo(-19, -11); g.lineTo(0, -27); g.lineTo(0, 27); g.lineTo(-19, 11); g.lineTo(-34, 11); g.closePath(); g.moveTo(2 + 18 * Math.cos(0.8), -18 * Math.sin(0.8)); g.arc(2, 0, 18, -0.8, 0.8); g.moveTo(2 + 35 * Math.cos(0.76), -35 * Math.sin(0.76)); g.arc(2, 0, 35, -0.76, 0.76); g.stroke(); }
-        else if (i === 3) { g.moveTo(-28, 0); g.lineTo(28, 0); g.moveTo(0, -28); g.lineTo(0, 28); g.stroke(); }
-        else if (i === 4) { g.roundRect(-36, -21, 47, 42, 10); g.moveTo(17, -5); g.lineTo(36, -18); g.lineTo(36, 18); g.lineTo(17, 5); g.stroke(); }
-        else { g.arc(0, -15, 15, 0, 7); g.moveTo(-28, 32); g.arc(0, 32, 28, PI, 0); g.stroke(); }
-        g.restore();
-      }); g.globalAlpha = 1;
-      const rx = mix(LX, CW / 2, call); g.fillStyle = tint(0xe5383b); g.beginPath(); g.arc(rx, BY, R, 0, 7); g.fill(); handset(g, rx, BY, 56, 0);
-      g.fillStyle = '#fff'; g.font = `400 46px ${FONT}`; g.globalAlpha = clamp(1 - 2 * call); g.fillText('Decline', LX, BY + 168); g.fillText('Accept', RX, BY + 168); g.globalAlpha = clamp(2 * call - 1); g.fillText('End call', CW / 2, BY + 168); g.globalAlpha = 1;
-      g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.roundRect(CW / 2 - 170, CH - 46, 340, 11, 6); g.fill();
-      const sh = g.createLinearGradient(CW, 0, CW * 0.2, CH * 0.36); sh.addColorStop(0, 'rgba(255,255,255,.15)'); sh.addColorStop(0.6, 'rgba(255,255,255,.04)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, CW, CH); g.restore(); tex.needsUpdate = true;
+      const ay = Math.round(mix(47, 38, call)), ar = Math.round(mix(17, 13, call)), big = ar > 15; disc(52, ay, ar, white, 0.85); disc(52, ay, ar - 1, tint(0x3b7cae)); disc(52, ay, ar - 1, 0xa3222e, 0.3 * mood);
+      for (let y = ay - ar; y < ay + ar; y++) for (let x = 52 - ar; x < 52 + ar; x++) {
+        if (edgeOf(x, y, 52 - ar, ay - ar, 2 * ar, 2 * ar, ar) >= -2) continue; const s = ar / 17, h = edgeOf(x, y, 52 - Math.round(6 * s), ay - Math.round(10 * s), 2 * Math.round(6 * s), 2 * Math.round(6 * s), 6 * s), b = Math.hypot((x + 0.5 - 52) / (11 * s), (y + 0.5 - ay - 14 * s) / (10 * s));
+        if (h < 0 || b < 1) c.put(x + O, y + O, white, x >= 52 + (h < 0 ? 3 : 6) * s ? 0.8 : 1);
+      }
+      const ny = Math.round(mix(73, 56, call)); [['Unknown', ny], ['number', ny + 18]].forEach(k => { c.middle(k[0], 52 + O, k[1] + 1 + O, ink, 0.75, 2); c.middle(k[0], 52 + O, k[1] + O, white, 1, 2); });
+      const off = clamp(1 - call * 2.4), on = clamp(call * 2 - 1); c.middle('Incoming call', 52 + O, 114 + O, ink, 0.6 * off); c.middle('Incoming call', 52 + O, 113 + O, 0xe4f0fa, off);
+      if (on > 0) {
+        const time = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; c.middle(time, 52 + O, 96 + O, ink, 0.75 * on, 2); c.middle(time, 52 + O, 95 + O, tint(0xffe1dd), on, 2);
+        ICON.keys.forEach((m, i) => { const x = 28 + (i % 3) * 24, y = 127 + Math.floor(i / 3) * 24 + Math.round(5 * (1 - on)); disc(x, y, 10, white, 0.24 * on); c.rows(m, Math.round(x - m[0].length / 2) + O, Math.round(y - m.length / 2) + O, white, on); });
+      }
+      // red button
+      const rx = Math.round(mix(15, 39, call)), ry = Math.round(mix(150, 165, call)); c.round(rx + O, ry + 1 + O, 27, 27, 13.5, tint(0x8f1d24)); c.round(rx + O, ry + O, 27, 27, 13.5, tint(0xe5383b)); c.rows(ICON.down, rx + 5 + O, ry + 10 + O, white);
+      c.middle('Decline', XD + O, 183 + O, white, off * (1 - cold)); c.round(36 + O, 198 + O, 32, 2, 0, white, 0.7);
+      c.tex.needsUpdate = true;
     };
-    // Accept button: its own mesh
-    const soft = stops => { const c = canvas(256, 256), x = c.getContext('2d'), q = x.createRadialGradient(128, 128, 0, 128, 128, 128); stops.forEach(s => q.addColorStop(s[0], s[1])); x.fillStyle = q; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); };
-    const sheet = (map, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-    const bc = canvas(512, 512), b = bc.getContext('2d'); b.fillStyle = rgba(1); b.beginPath(); b.arc(256, 256, 250, 0, 7); b.fill(); handset(b, 256 - 12, 256 + 12, 125, -PI * 0.75); const bt = new THREE.CanvasTexture(bc); bt.anisotropy = 8;
-    const radius = R * U, button = sheet(bt, 2.048 * radius, 2.048 * radius); button.position.set((RX - CW / 2) * U, (CH / 2 - BY) * U, 0.014); button.renderOrder = 4; body.add(button);
-    const halo = sheet(soft([[0, rgba(0.8)], [0.42, rgba(0.6)], [0.65, rgba(0.2)], [1, rgba(0)]]), radius * 4.6, radius * 4.6); halo.position.z = -0.003; halo.renderOrder = 3; button.add(halo);
-    // shadow, red light, ringing light, pause
-    const blurBox = (rgb, a) => { const c = canvas(256, 384), x = c.getContext('2d'); x.filter = 'blur(24px)'; x.fillStyle = `rgba(${rgb},${a})`; x.beginPath(); x.roundRect(66, 66, 124, 252, 24); x.fill(); return new THREE.CanvasTexture(c); };
-    const shadow = sheet(blurBox('0,8,16', 0.8), 2.6, 4.0); shadow.position.set(-0.07, -0.12, -0.3); shadow.renderOrder = -3; body.add(shadow);
-    const redGlow = sheet(blurBox('229,56,59', 0.8), 2.9, 4.3); redGlow.position.z = -0.25; redGlow.renderOrder = -2; body.add(redGlow);
-    const rings = [0, 1].map(() => {
-      const n = 200, pos = new Float32Array(n * 6), idx = []; for (let i = 0; i < n; i++) { const c = (i + 1) % n; idx.push(i, c, i + n, c, c + n, i + n); }
-      const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xbfe0fb, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.geometry.setIndex(idx); m.frustumCulled = false; m.position.z = -0.1; m.renderOrder = -1; body.add(m);
-      return { m, set(d, th) { [d, d + th].forEach((e, k) => { for (let i = 0; i < n; i++) { // four corners with 50 points each
-        const c = Math.floor(i / 50), a = c * PI / 2 + (i % 50) / 49 * PI / 2, r = RAD + e, cx = (c === 0 || c === 3 ? 1 : -1) * (W / 2 - RAD), cy = (c < 2 ? 1 : -1) * (H / 2 - RAD), o = (k * n + i) * 3; pos[o] = cx + r * Math.cos(a); pos[o + 1] = cy + r * Math.sin(a); } }); m.geometry.attributes.position.needsUpdate = true; } };
-    });
-    const pause = new THREE.Group(); pause.position.set(0.52, 0.42, 0.5); scene.add(pause); const bars = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
-    const dim = sheet(soft([[0, 'rgba(2,18,30,.62)'], [0.5, 'rgba(2,18,30,.34)'], [1, 'rgba(2,18,30,0)']]), 1.5, 1.5); pause.add(dim);
-    [-1, 1].forEach(s => { const m = new THREE.Mesh(new THREE.ShapeGeometry(rr(0.125, 0.48, 0.045), 16), bars); m.position.set(s * 0.125, 0, 0.01); m.renderOrder = 6; pause.add(m); });
+
+    // Accept: its own pictures, so that the film can take the lime disc over
+    const button = new THREE.Group(); button.position.set(XA, -YB, 0); body.add(button);
+    const halo = place(button, sprite(71, 71, LIME), -35.5, -35.5, 6), face = place(button, sprite(27, 27, LIME), -13.5, -13.5, 7), sign = place(button, sprite(45, 48, 0xffffff), -22.5, -13.5, 8);
+    halo.each((x, y) => { const d = Math.hypot(x - 35, y - 35) - BR, k = Math.floor(Math.max(0, d) / 3); if (k < 6 && edgeOf(x + 40, y + 128, 6, 6, PW - 12, PH - 12, 11) < 0) halo.put(x, y, LIME, [0.62, 0.44, 0.3, 0.19, 0.1, 0.04][k]); });
+    face.round(0, 0, 27, 27, 13.5, LIME); sign.each((x, y) => { if (edgeOf(x, y, 9, 0, 27, 27, 13.5) < 0 && edgeOf(x, y, 9, -1, 27, 27, 13.5) >= 0) sign.put(x, y, 0x6f8206); });
+    sign.rows(ICON.up, 16, 7, 0xffffff); sign.middle('Accept', 22.5, 33, 0xffffff);
+
+    // pause
+    const pause = place(scene, sprite(60, 72, 0x03121f), 252 - 240, 66 - 135, 9);
+    [[7, 8], [34, 8]].forEach(k => { pause.round(k[0], k[1] + 1, 19, 56, 5, 0x03121f, 0.35); pause.round(k[0] + 1, k[1] + 4, 19, 56, 5, 0x03121f, 0.4); });
+    [[7, 8], [34, 8]].forEach(k => { pause.round(k[0], k[1], 19, 56, 5, 0x03121f); pause.round(k[0] + 2, k[1] + 2, 15, 52, 3.4, 0xb9cede); pause.round(k[0] + 2, k[1] + 2, 15, 50, 3.4, 0xffffff); });
+
     const anchor = new THREE.Vector3(); let last = '';
-    if (document.fonts) ['400', '600'].forEach(k => document.fonts.load(`${k} 50px "${NAME}"`).then(() => { last = ''; }, () => {}));
-    return { scene, camera, anchor, radius, button, pose(t, live, frozen, stop) {
-      const call = stop ? 0 : ease(t, 2.5, 3.05), mood = stop ? 0 : ease(t, 2.6, 3.8), still = 1 - frozen, sec = call > 0 ? Math.max(0, Math.floor(live - 2.6)) : 0;
+    return { scene, camera, anchor, radius: BR, button, pose(t, live, frozen, stop) {
+      const call = stop ? 0 : ease(t, 2.5, 3.05), mood = stop ? 0 : ease(t, 2.9, 4.0), still = 1 - frozen, sec = call > 0 ? Math.max(0, Math.floor(live - 2.6)) : 0;
       const state = [Math.round(call * 60) / 60, sec, Math.round(frozen * 30) / 30, Math.round(mood * 40) / 40], key = state.join(); if (key !== last) { paint(...state); last = key; }
       const ringing = (1 - call) * still, beat = Math.pow(Math.max(0, Math.sin(live * 4.2)), 2) * ringing;
-      body.rotation.set(0.02 + 0.006 * Math.sin(live * 0.8) * still, -0.3 + 0.014 * Math.sin(live * 0.6) * still, 0.005 * Math.sin(live * 46) * beat); body.position.x = 1.8 + 0.004 * Math.sin(live * 53) * beat;
-      rings.forEach((r, i) => { const k = ((live * 0.55 + i * 0.5) % 1 + 1) % 1; r.set(0.03 + 0.2 * k, 0.012); r.m.material.opacity = 0.6 * Math.sin(PI * k) * ringing; r.m.visible = ringing > 0.002; });
-      metal.uniforms.red.value = mood; metal.uniforms.grey.value = frozen; redGlow.material.opacity = mood * (0.75 + 0.08 * Math.sin(live * 2.2)); redGlow.visible = mood > 0.002;
-      button.material.opacity = clamp(1 - call * 1.8); halo.material.opacity = button.material.opacity * mix(0.3 + 0.35 * beat, 0.95, frozen); const s = 1 + 0.03 * beat; button.scale.set(s, s, 1);
-      pause.visible = frozen > 0.002; bars.opacity = frozen; dim.material.opacity = frozen; pause.scale.setScalar(0.9 + 0.1 * ease(frozen, 0, 1));
+      body.position.x = LEFT - 240 + Math.round(1.2 * Math.sin(live * 53) * beat);
+      rings.forEach((m, i) => { const k = ((live * 0.55 + i * 0.5) % 1 + 1) % 1; m.material.map = ringOf[Math.min(ringOf.length - 1, Math.floor(k * ringOf.length))]; m.material.opacity = 0.75 * Math.sin(PI * k) * ringing; m.visible = ringing > 0.002; });
+      redGlow.mesh.material.opacity = mood * (0.85 + 0.08 * Math.sin(live * 2.2)); redGlow.mesh.visible = mood > 0.002;
+      const there = clamp(1 - call * 1.8); face.mesh.material.opacity = there; halo.mesh.material.opacity = there * mix(0.3 + 0.5 * beat, 0.95, frozen); sign.mesh.material.opacity = clamp(1 - call * 2.4) * still; sign.mesh.visible = sign.mesh.material.opacity > 0.002;
+      pause.mesh.visible = frozen > 0.002; pause.mesh.material.opacity = frozen;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); scene.updateMatrixWorld(true); button.getWorldPosition(anchor);
     } };
   }
@@ -366,11 +400,15 @@ const INSIDE = (() => {
             float k = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, pow(k, 0.92) * vec3(0.7, 0.86, 1.0), grey * 0.94);
             gl_FragColor = vec4(c, 1.0); }` });
       const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), page = new THREE.Scene(), flat = new THREE.Camera(); quad.frustumCulled = false; page.add(quad);
-      return { draw(target, scene, camera, w, h, grey = 0) {
-        const s = Math.max(1, Math.round(h / 270)), W = Math.max(1, Math.ceil(w / s)), H = Math.max(1, Math.ceil(h / s)); if (small.width !== W || small.height !== H) small.setSize(W, H);
+      // the finished small picture: room with outlines, then the phone on the same pixels, then everything in large
+      const whole = new THREE.WebGLRenderTarget(480, 270, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: false });
+      const copy = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { img: { value: whole.texture } }, vertexShader: mat.vertexShader, fragmentShader: 'varying vec2 u; uniform sampler2D img; void main(){ gl_FragColor = vec4(texture2D(img, u).rgb, 1.0); }' });
+      return { draw(target, scene, camera, w, h, grey = 0, front = null, frontCamera = null) {
+        const H = 270, W = Math.max(1, Math.round(H * w / h)); if (small.width !== W || small.height !== H) { small.setSize(W, H); whole.setSize(W, H); }
         const auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(small); renderer.clear(true, true, true); renderer.render(scene, camera);
         mat.uniforms.px.value.set(1 / W, 1 / H); mat.uniforms.nf.value.set(camera.near, camera.far); mat.uniforms.grey.value = grey;
-        renderer.setRenderTarget(target || null); renderer.render(page, flat); renderer.autoClear = auto;
+        quad.material = mat; renderer.setRenderTarget(whole); renderer.render(page, flat); if (front) renderer.render(front, frontCamera);
+        quad.material = copy; renderer.setRenderTarget(target || null); renderer.render(page, flat); renderer.autoClear = auto;
       } };
     },
   };

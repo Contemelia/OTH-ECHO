@@ -1,6 +1,6 @@
 # Presentation: the logo story
 
-A moving 3D page for the pitch. Our name OTH-ECHO, written like the InnValley logo, turns into a timeline with START at 2026. The line runs to 2036, where a scam call happens inside the first World Direct triangle. Then it goes back to today, into the past with three news reports, and on to a second 2036 with Guardian. Both triangles merge into the World Direct logo, and the logo becomes our agent.
+A moving 3D page for the pitch, in the look of pixel art: a night over Innsbruck's mountains that becomes morning at the end. Our name OTH-ECHO, written like the InnValley logo, turns into a timeline with START at 2026. The line runs to 2036, where a scam call happens inside the first World Direct triangle. Then it goes back to today, into the past with three news reports, and on to a second 2036 with Guardian. Both triangles merge into the World Direct logo, and the logo becomes our agent.
 
 **Open it:** double-click `index.html` (Chrome or Edge, no internet needed). Full screen: `F`.
 
@@ -33,8 +33,8 @@ A moving 3D page for the pitch. Our name OTH-ECHO, written like the InnValley lo
 | 11 | A second line runs to another 2036 and the second triangle | 34.7 |
 | 12 | Inside the second triangle: the same call, **paused** before it is picked up | 39.8 |
 | 13 | Out again, both triangles visible, the first one grey | 41.7 |
-| 14 | The triangles move together from above and below and become the World Direct logo | 47.8 |
-| 15 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear | 50.8 |
+| 14 | The triangles move together from above and below and become the World Direct logo | 48.2 |
+| 15 | The parts of the logo become the agent: the W is the body, the D the head, the green dot the light at its ear. It is pixel art like the living room | 51.2 |
 
 The moves alone take about 43 seconds, the two scenes inside the triangles 5 and 3 seconds. Both scenes are stand-ins until the scripts are built in.
 

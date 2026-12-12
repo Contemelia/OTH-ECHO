@@ -211,11 +211,10 @@ async function takeover(reason) {
       onConnect: () => log("Takeover agent connected. <b>Speak as the caller into the mic.</b>"),
       onMessage: (m) => {
         const text = m.message ?? m.text ?? "";
-        if (!text) return;
-        const fromUser = (m.source ?? m.role) === "user";
-        addMessage(fromUser ? "caller" : "agent", text);
-        if (fromUser) state.callerLines.push(text);
+        if ((m.source ?? m.role) === "user") return showCallerLive(text);
+        if (text) addMessage("agent", text);
       },
+      onUserTranscript: (t) => showCallerLive(t.message ?? t.text ?? ""),
       onModeChange: ({ mode }) => setStatus("Agent", mode === "speaking" ? "speaking as Maria" : "listening to caller", "good"),
       onDisconnect: () => { log("Takeover agent disconnected."); setStatus("Call", "ended", ""); },
       onError: (e) => log(`Agent error: ${escapeHtml(String(e?.message || e))}`),
@@ -223,6 +222,14 @@ async function takeover(reason) {
   } catch (e) {
     log(`<b>Could not start agent</b>: ${escapeHtml(String(e.message || e))}`);
   }
+}
+
+// The caller's live words after takeover (the SDK may report them twice, so skip repeats).
+function showCallerLive(text) {
+  if (!text || text === state.lastCallerLive) return;
+  state.lastCallerLive = text;
+  addMessage("caller", text);
+  state.callerLines.push(text);
 }
 
 async function alert_police(p) {

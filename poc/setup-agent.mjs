@@ -10,7 +10,7 @@ loadEnv();
 const XI = "https://api.elevenlabs.io";
 const KEY = process.env.ELEVENLABS_API_KEY;
 if (!KEY) {
-  console.error("Add ELEVENLABS_API_KEY to poc/.env first (copy .env.example to .env).");
+  console.error("No ELEVENLABS_API_KEY: run `npx -y @elevenlabs/cli@latest onboard init` in the repo root, or add it to poc/.env.");
   process.exit(1);
 }
 
@@ -106,8 +106,8 @@ async function ensureAgent(toolIds) {
     name: `${process.env.PRODUCT_NAME || "Guardian"} takeover agent (Maria)`,
     tags: ["hackathon", "guardian"],
     conversation_config: {
-      agent: { first_message: FIRST_MESSAGE, language: "en", prompt: { prompt: AGENT_PROMPT, tool_ids: toolIds } },
-      tts: { voice_id: process.env.MARIA_VOICE_ID, model_id: "eleven_flash_v2" },
+      agent: { first_message: FIRST_MESSAGE, language: "en", prompt: { prompt: AGENT_PROMPT, llm: "gemini-3.5-flash", tool_ids: toolIds } },
+      tts: { voice_id: process.env.MARIA_VOICE_ID, model_id: "eleven_v4_turbo" },
     },
     platform_settings: { auth: { enable_auth: true } },
   };

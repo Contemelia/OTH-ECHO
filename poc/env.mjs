@@ -6,9 +6,14 @@ import { dirname, join } from "node:path";
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 export const ENV_PATH = join(ROOT, ".env");
 
+// Reads poc/.env, then the repo's root .env (where `elevenlabs onboard` stores the key).
 export function loadEnv() {
-  if (!existsSync(ENV_PATH)) return;
-  for (const line of readFileSync(ENV_PATH, "utf8").split("\n")) {
+  for (const file of [ENV_PATH, join(ROOT, "..", ".env")]) readEnvFile(file);
+}
+
+function readEnvFile(file) {
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
     if (!m) continue;
     const value = m[2].replace(/^["']|["']$/g, "");

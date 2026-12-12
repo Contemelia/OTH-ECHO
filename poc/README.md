@@ -54,4 +54,4 @@ Tips for the scammer in step 4: "Mrs Gruber, the bail is forty thousand euros", 
 
 - The "call" runs on the laptop's mic and speakers, not a phone line. In 2036 it runs in the operator network (see the architecture doc).
 - The built-in detector uses phrase patterns; it is tuned to this script. With a Claude key the judgement is model-based.
-- `.env` holds the keys and is ignored by git. Never commit it.
+- `.env` (here or in the repo root, where `elevenlabs onboard` puts it) holds the keys and is ignored by git. Never commit it.

@@ -4,7 +4,7 @@
 
 // ---------- what happens when (seconds; a name in third place = the story waits here for the next key press) ----------
 const PICK_UP = 0.45, JUMP = 1.15;                                        // she needs 0.45 s to lift the phone to her ear; Guardian lands 1.15 s after he starts to jump
-const SCAMMER = typeof VOICES === 'undefined' ? 5 : Math.round((PICK_UP + VOICES.whole.lines.find(l => l.who === 'guardian').begin - JUMP) * 100) / 100;      // so he lands on his first words
+const SCAMMER = typeof VOICES === 'undefined' ? 5 : Math.round((PICK_UP + VOICES.step.lines.find(l => l.who === 'guardian').begin - JUMP) * 100) / 100, CHART = typeof VOICES === 'undefined' ? 9 : 0.45 + VOICES.chart.lines[VOICES.chart.lines.length - 1].end;      // so he lands on his first words
 const BEATS = [
   ['build', 0.8, 'OTH-ECHO'],
   ['fall', 1.2, 'Small timeline'],
@@ -15,9 +15,10 @@ const BEATS = [
   ['past1', 2.4, 'Past: October 2026'], ['past2', 1.9, 'Past: November 2025'], ['past3', 1.9, 'Past: 2025 in numbers'], ['home', 2.4, 'Today again'],
   ['fork', 1.5], ['tri2', 0.7, '2036, second triangle'],
   ['in2', 1.1], ['scene2', 2.8], ['freeze', 0.3, 'Inside: paused before the pick-up'], ['pickup', SCAMMER], ['guard', 2.4, 'Inside: Guardian steps in'],
+  ['leave', 2.6, 'The house from outside'], ['chart', CHART, 'How Guardian works'],
   ['out2', 1.05, 'Both triangles, the first one grey'],
   ['reel', 0.55], ['land', 1.0], ['dee', 0.65], ['name', 0.9, 'World Direct logo'],
-  ['agent', 1.5, 'The agent'], ['open', 0.6], ['mind', 2.8, 'How Guardian works'],
+  ['agent', 1.5, 'The agent'], ['open', 0.6], ['mind', 4.2, 'Guardian protects the valley'],
 ];
 const START_OF = {}, END_OF = {}, STOPS = [], moment = (name, k) => lerp(START_OF[name], END_OF[name], k);      // moment: story time at a share k of a beat
 let total = 0;
@@ -369,6 +370,7 @@ function makeStory(canvas, parts) {
   let width = 0, height = 0, beatTime = 0;
 
   // each inner scene has its own clock; it runs on while the story waits at the stop
+  const house = parts.house ? parts.house(THREE) : null;
   const clocks = { without: 0, with: 0, talk: 0, agent: 0, mind: 0 };
   function clock(t, live, reset) {
     if (reset || t < END_OF.scene1) clocks.without = live - (Math.min(t, END_OF.scene1) - START_OF.scene1);
@@ -533,7 +535,7 @@ function makeStory(canvas, parts) {
     frame(E1, R1.mesh, u.tri1 > 0 ? ease(part(u.tri1, 0.82, 1)) : 0, new THREE.Color(COLOR.white).lerp(new THREE.Color(COLOR.greyEdge), greyed * (1 - returned)), ease(part(flyA, 0.12, 0.5)));
     frame(E2, R2.mesh, u.tri2 > 0 ? ease(part(u.tri2, 0.82, 1)) : 0, COLOR.white, ease(part(flyB, 0.12, 0.5)), lerp(1.05, 0.62, ease(u.in2) - ease(u.out2)));
     official.forEach((m, i) => paint(m, [COLOR.dark, COLOR.light, COLOR.blue, COLOR.dark][i], on * part(u.name, 0.82, 0.9)));
-    if (agent) { agent.group.visible = u.agent > 0; agent.heartAlpha = 1 - part(u.mind, 0.04, 0.06); if (u.agent > 0) agent.update(part(u.agent, 0.08, 0.95), Math.max(0, live - at0.agent) + 0.9 * part(u.agent, 0.3, 1), 0, 1, part(u.open, 0.12, 0.85) * (1 - part(u.mind, 0.2, 0.42))); }
+    if (agent) { agent.group.visible = u.agent > 0; agent.heartAlpha = 1 - part(u.mind, 0.04, 0.06); if (u.agent > 0) agent.update(part(u.agent, 0.08, 0.95), Math.max(0, live - at0.agent) + 0.9 * part(u.agent, 0.3, 1), 0, 1, part(u.open, 0.12, 0.85)); }
     nameMesh.visible = u.agent > 0.5;
     if (nameMesh.visible) {
       const cell = 0.9, x0 = wx(112.8) + 50.5 - nameWide * cell / 2, y0 = FY + 3 - 4 * cell;
@@ -548,7 +550,7 @@ function makeStory(canvas, parts) {
 
     // 6 what is inside the triangles
     const first = c.p1 > 0 || (u.in1 > 0 && u.back < 0.4), now = first ? inside.without : inside.with, p = Math.max(c.p1, c.p2), talk = first || t <= START_OF.pickup ? 0 : t < END_OF.guard ? t - START_OF.pickup : Math.max(END_OF.guard - START_OF.pickup, live - at0.talk);
-    const hold = first ? 0 : ease(u.freeze) * (1 - ease(part(talk, 0, 0.3))), frozen = first ? 0 : Math.max(hold, ease(part(u.guard, 0.46, 0.74)));      // the pause ends when she picks up; later only the shield keeps its colours
+    const hold = first ? 0 : ease(u.freeze) * (1 - ease(part(talk, 0, 0.3))), frozen = first ? 0 : Math.max(hold, ease(part(u.guard, 0.46, 0.74)) * (1 - ease(part(u.leave, 0.05, 0.45)))), outside = !first && u.leave > 0 && parts.house;      // the pause ends when she picks up; later only the shield keeps its colours
     const mixIn = first ? ease(part(u.in1, 0.02, 0.42)) * (1 - ease(part(u.back, 0.05, 0.35))) : ease(part(u.in2, 0.02, 0.42)) * (1 - ease(part(u.out2, 0.62, 1)));
     let spot = { x: 0, y: 0, s: 1 };
     if (mixIn > 0) {
@@ -556,16 +558,22 @@ function makeStory(canvas, parts) {
       const ring = now.update(time, live - (first ? at0.without : at0.with), hold, first ? 0 : u.guard, talk, typeof CALL === 'undefined' ? 0 : CALL.speaks()); if (now.button && u.out2 > 0 && p < 0.9995) now.button.visible = false;
       let look = { ...L.safe, x: 0.28, y: 0.02, r: 0.98 }; if (first) look = orb.mix(look, { ...L.danger, x: 0.28, y: 0, r: 1.08 }, ease(part(t - START_OF.scene1, 2.5, 3.6)));
       if (p < 0.9995) { const F = focusOf(first ? A : B), o = new THREE.Vector3(F.x, F.y, 0.5).project(camera); spot = { x: o.x, y: o.y, s: Math.pow(clamp(2 * TRIANGLE.W / c.w / 1.8), 0.8) }; }
-      const shift = new THREE.Matrix4().set(spot.s, 0, 0, spot.x, 0, spot.s, 0, spot.y, 0, 0, 1, 0, 0, 0, 0, 1);
+      if (outside && now.phone) { now.phone.position.x += 230 * ease(part(u.leave, 0, 0.36)); now.phone.updateMatrixWorld(true); }      // the phone stays behind while the camera leaves the house
+      if (outside && p < 0.9995) {                                          // the picture stays just large enough to fill the triangle while it gets small
+        const P = [[-1, 1], [1, 1], [0, 0]].map(([a, b]) => new THREE.Vector3(B.x + a * TRIANGLE.W, B.y + b * TRIANGLE.H, 0.5).project(camera)), lo = k => Math.max(-1, Math.min(...P.map(v => v[k]))), hi = k => Math.min(1, Math.max(...P.map(v => v[k])));
+        spot.s = Math.max(hi('x') - spot.x, spot.x - lo('x'), hi('y') - spot.y, spot.y - lo('y')) * (1 + 0.02 * ease(part(u.out2, 0, 0.4)));
+      }
+      const shift = outside ? new THREE.Matrix4() : new THREE.Matrix4().set(spot.s, 0, 0, spot.x, 0, spot.s, 0, spot.y, 0, 0, 1, 0, 0, 0, 0, 1);
       [now.camera, now.frontCamera, now.guard && now.guard.camera].forEach(c => { if (!c) return; c.updateProjectionMatrix(); c.projectionMatrix.premultiply(shift); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); });
       if (!now.front) {
         look.x = look.x * spot.s + spot.x * 16 / 9; look.y = look.y * spot.s + spot.y; look.r *= spot.s;
         look.beat = ring.phase || 0; look.grey = frozen; orb.draw(innerOrb, look, flow); now.scene.background = innerOrb.texture;
       }
-      now.show = target => {
-        renderer.setRenderTarget(target); renderer.clear();
+      now.show = goal => {
+        const target = outside ? house.room : goal; renderer.setRenderTarget(target); renderer.clear();
         if (now.front) pixels.draw(target, now.scene, now.camera, width, height, frozen, now.front, now.frontCamera, now.guard); else renderer.render(now.scene, now.camera);
         if (now.guard && now.guard.active && agentPixels) agentPixels.draw(target, now.guard.scene, now.guard.camera, width, height, 4);
+        if (outside) house.draw(renderer, orb, { ...glow(t), pan: c.x + 40 * (1 - ease(u.leave)), wide: 190 }, flow, goal, width, height, { out: u.leave, now: u.chart > 0 ? u.chart < 1 ? t - START_OF.chart - 0.25 : 900 : -1, live, level: typeof CALL === 'undefined' ? 0 : CALL.level(), spot });
       };
       if (p < 0.9995) { now.show(innerView); renderer.setRenderTarget(null); }
     }
@@ -575,7 +583,7 @@ function makeStory(canvas, parts) {
       const onD = u.agent > 0 && agent ? 0 : 1, goal = { x: wx(156.1), y: wy(8.7), r: 8.7 * K }, edge = 1.05 * (1 - ease(part(flyB, 0.12, 0.5))), besides = { x: TRIANGLE.W * (1 + (1.05 + 1.05 / Math.sin(Math.atan(TRIANGLE.W / TRIANGLE.H))) / TRIANGLE.H) + 0.7 + 2.327, y: TRIANGLE.H + edge - 2.327 }, rest = { x: B.x + besides.x, y: B.y + besides.y, r: 2.327 }, k = ease(part(u.out2, 0.1, 0.97)), fly = ease(part(t, moment('land', 0.5), moment('dee', 0.63)));
       let x = rest.x, y = rest.y, r = rest.r;
       if (u.out2 > 0 && u.out2 < 1) {
-        const eye = now.frontCamera || now.camera; eye.updateMatrixWorld(true); const a = now.anchor.clone().project(eye), up = now.anchor.clone().add(new THREE.Vector3(0, now.anchorRadius, 0)).project(eye), h = c.w * 9 / 16;
+        const eye = now.frontCamera || now.camera; eye.updateMatrixWorld(true); const E = outside && house.ear, a = E ? { x: E.x * spot.s + spot.x, y: E.y * spot.s + spot.y } : now.anchor.clone().project(eye), up = E ? { y: a.y + E.r * spot.s } : now.anchor.clone().add(new THREE.Vector3(0, now.anchorRadius, 0)).project(eye), h = c.w * 9 / 16;
         x = lerp(c.x + a.x * c.w / 2, rest.x, k); y = lerp(c.y + a.y * h / 2, rest.y, k); r = lerp(Math.abs(up.y - a.y) * h / 2, rest.r, k);
       }
       if (u.out2 >= 1) { x = spotT.x + besides.x; y = R2.mesh.position.y + besides.y; }
@@ -607,9 +615,9 @@ function makeStory(canvas, parts) {
     if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w } }); renderer.render(mind.scene, camera); }
   }
 
-  function size(w, h) { if (w === width && h === height) return; width = w; height = h; renderer.setSize(w, h, false); innerOrb.setSize(w, h); innerView.setSize(w, h); }
+  function size(w, h) { if (w === width && h === height) return; width = w; height = h; renderer.setSize(w, h, false); innerOrb.setSize(w, h); innerView.setSize(w, h); if (house) house.size(w, h); }
   // draw one picture of every part once, so nothing has to be prepared while the story runs
-  function warm() { [moment('build', 0.6), moment('fall', 0.7), moment('disc', 0.5), moment('words', 0.6), moment('run', 0.7), moment('tri1', 0.5), END_OF.past1, END_OF.past2, END_OF.past3, moment('agent', 0.5), moment('in1', 0.5), moment('scene1', 0.2), END_OF.scene1, moment('out1', 0.5), moment('fork', 0.4), moment('in2', 0.5), END_OF.freeze, moment('pickup', 0.1), moment('pickup', 0.6), moment('guard', 0.2), moment('guard', 0.5), END_OF.guard, moment('out2', 0.5), moment('land', 0.5), moment('dee', 0.7), moment('name', 0.5), END_OF.open, moment('mind', 0.35), total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
+  function warm() { [moment('build', 0.6), moment('fall', 0.7), moment('disc', 0.5), moment('words', 0.6), moment('run', 0.7), moment('tri1', 0.5), END_OF.past1, END_OF.past2, END_OF.past3, moment('agent', 0.5), moment('in1', 0.5), moment('scene1', 0.2), END_OF.scene1, moment('out1', 0.5), moment('fork', 0.4), moment('in2', 0.5), END_OF.freeze, moment('pickup', 0.1), moment('pickup', 0.6), moment('guard', 0.2), moment('guard', 0.5), END_OF.guard, moment('leave', 0.2), moment('leave', 0.6), moment('chart', 0.3), END_OF.chart, moment('out2', 0.5), moment('land', 0.5), moment('dee', 0.7), moment('name', 0.5), END_OF.open, moment('mind', 0.35), total].forEach(t => { clock(t, t, true); draw(t, t, t); }); }
   return { draw, size, clock, warm, renderer, inside };
 }
 

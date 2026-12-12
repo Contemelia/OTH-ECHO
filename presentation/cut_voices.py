@@ -1,8 +1,9 @@
 """Cuts the voices of the prototype for the story and writes voices.js.
 
 Usage: python cut_voices.py --ffmpeg ffmpeg
-first = the scammer's first line, at normal speed
-whole = the whole call from the pick-up to Guardian's last words, pauses removed, 1.6 times as fast
+first = the scammer's first line in the first triangle, 1.2 times as fast
+step  = she picks up in the second triangle and Guardian steps in, 1.5 times as fast
+chart = the same call next to the flowchart, 1.6 times as fast; pauses are removed everywhere
 The start and end of every word were measured with the offline speech recogniser of Windows.
 """
 import argparse, array, base64, json, pathlib, subprocess, tempfile, wave
@@ -26,16 +27,19 @@ HEARD = {
     'l28': '0.00-0.51 0.63-0.82 0.82-1.29 1.31-1.46 1.46-1.82 1.82-1.89 1.89-2.42 2.44-2.59 2.59-2.89 2.99-3.25 3.25-3.32 3.32-3.88 3.88-4.20 4.20-4.33 4.33-4.52 4.52-5.04 5.04-5.20 5.20-5.48 5.48-5.65',
 }
 # clip, who speaks, first word used, the words on the screen (| = next bubble, * = important word)
-FIRST = [('l03', 'scammer', 0, "Oma, it's *Lukas! | I *crashed the car. | I need *twenty *thousand | euros bail, *today!")]
-WHOLE = FIRST + [
+FIRST = [('l03', 'scammer', 0, "Oma, it's *Lukas! | I *crashed the car. | I need *twenty *thousand euros!")]
+STEP = [
+    ('l03', 'scammer', 0, "Oma, it's *Lukas!"),
+    ('l03', 'scammer', 7, 'I need *twenty *thousand euros!'),
     ('l06', 'maria', 0, 'Oh God, Lukas!'),
-    ('l07', 'scammer', 0, "A *courier picks up the cash. | Don't *tell *anyone, | not even the bank!"),
-    ('l10', 'guardian', 0, "Maria, this is *Guardian. | It's a *scam. | Lukas is *safe. | I'll *handle it."),
+    ('l10', 'guardian', 0, "Maria, this is *Guardian. | It's a *scam."),
+]
+CHART = [
+    ('l03', 'scammer', 0, "Oma, it's *Lukas! | I *crashed the car. | I need *twenty *thousand euros!"),
+    ('l07', 'scammer', 0, "A *courier picks up the cash. | Don't *tell anyone!"),
+    ('l10', 'guardian', 7, "Lukas is *safe. | I'll *handle it."),
     ('l15', 'ai', 4, "What's the courier's name?"),
     ('l16', 'scammer', 0, '*Markovi\u0107. | He comes at *five.'),
-    ('l18', 'ai', 2, 'And how will I know him?'),
-    ('l19', 'scammer', 0, 'A *grey *Skoda car.'),
-    ('l21', 'ai', 2, "I'll even bake him | a *strudel."),
     ('l28', 'guardian', 0, "Maria, you're *safe. | I've informed the *police, | your *bank | and the *cybercrime *unit."),
 ]
 
@@ -93,6 +97,6 @@ def build(script, tempo):
     return {'lines': lines, 'sound': base64.b64encode(raw).decode('ascii')}
 
 
-voices = {'first': build(FIRST, 1), 'whole': build(WHOLE, TEMPO)}
+voices = {'first': build(FIRST, 1.2), 'step': build(STEP, 1.5), 'chart': build(CHART, TEMPO)}
 (here / 'voices.js').write_text('// Written by cut_voices.py from ../prototype/public/audio\nconst VOICES = ' + json.dumps(voices, ensure_ascii = False) + ';\n', encoding = 'utf-8', newline = '\n')
 print('voices.js', round((here / 'voices.js').stat().st_size / 1024), 'KB')

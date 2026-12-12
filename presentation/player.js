@@ -4,7 +4,7 @@
   const ask = new URLSearchParams(location.search), canvas = document.getElementById('stage'), hint = document.getElementById('hint'), veil = document.getElementById('veil');
   await Promise.allSettled([...document.fonts].map(f => f.load()));
   const kit = { font: 'Titillium Web', colors: { light: COLOR.light, blue: COLOR.blue, dark: COLOR.dark, lime: COLOR.lime } };
-  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), pixels: (T, r) => INSIDE.pixels(T, r), news: T => NEWS.make(T, kit), agent: (T, k) => AGENT.make(T, k), mind: (T, k) => MIND.make(T, k), cells: OTH_ECHO, outlines: OUTLINES });
+  const story = makeStory(canvas, { orb: (T, r) => ORB.make(T, r), inside: T => INSIDE.make(T, kit), pixels: (T, r) => INSIDE.pixels(T, r), news: T => NEWS.make(T, kit), agent: (T, k) => AGENT.make(T, k), mind: (T, k) => ENDING.make(T, k), house: T => HOUSE.make(T), cells: OTH_ECHO, outlines: OUTLINES });
 
   // ---------- film: every picture is sent to the small local server ----------
   if (ask.has('render')) {
@@ -36,6 +36,13 @@
   const soft = () => { veil.width = canvas.width; veil.height = canvas.height; story.draw(t, live, flow); veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = 'opacity .3s'; veil.style.opacity = 0; };
   const jump = s => { soft(); const entry = CALL.entry(s.t); t = entry === null ? s.t : entry; goal = s.t; rate = 1; story.clock(t, live, true); CALL.again(); };      // a slide with a voice starts at the pick-up
   const back = () => { const at = t < goal - 1e-4 ? STOPS.filter(s => s.t < goal - 1e-3) : STOPS.filter(s => s.t < t - 1e-3); if (at.length) jump(at[at.length - 1]); };
+  const replay = () => { const i = STOPS.findIndex(s => s.t >= goal - 1e-3); if (i < 0) return; soft(); t = i ? STOPS[i - 1].t : 0; goal = STOPS[i].t; rate = 1; story.clock(t, live, true); CALL.again(); };
+  const full = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }, keys = document.getElementById('keys'), bar = document.getElementById('bar'), frame = canvas.parentNode, sound = () => { document.getElementById('sound').textContent = CALL.mute() ? 'Sound on' : 'Sound off'; tell(document.getElementById('sound').textContent === 'Sound on' ? 'Sound is off' : 'Sound is on'); };
+  const DO = { back: () => back(), next: () => next(), replay, sound, full, keys: () => keys.classList.toggle('on') }; let sleep = 0;
+  const wakeBar = () => { frame.classList.add('awake'); clearTimeout(sleep); sleep = setTimeout(() => frame.classList.remove('awake'), 2200); };
+  addEventListener('mousemove', e => { if (e.movementX || e.movementY) wakeBar(); }); bar.addEventListener('mousedown', e => e.preventDefault());
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { CALL.wake(); away = false; DO[b.dataset.do](); } }); keys.addEventListener('click', () => keys.classList.remove('on'));
+  document.addEventListener('fullscreenchange', () => { document.getElementById('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
   addEventListener('keydown', e => {
     if (['F5', 'b', 'B', '.'].includes(e.key)) e.preventDefault();            // some clickers send these
     CALL.wake(); if (e.repeat) return; const k = e.key; away = false;
@@ -43,16 +50,22 @@
     else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); back(); }
     else if (/^(Digit|Numpad)\d$/.test(e.code)) { const s = STOPS[(+e.code.slice(-1) || 10) - 1 + (e.shiftKey ? 10 : 0)]; if (s) jump(s); }      // 1 to 9 and 0 = stop 1 to 10, with Shift = stop 11 and more
     else if (k === 'Home') { t = 0; goal = STOPS[0].t; rate = 1; story.clock(t, live, true); }
-    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (k === 'End') jump(STOPS[STOPS.length - 1]);
+    else if (k === 'f' || k === 'F') full();
+    else if (k === 'r' || k === 'R') replay();
+    else if (k === 'm' || k === 'M') sound();
+    else if (k === 'h' || k === 'H' || k === '?') DO.keys();
+    else if (k === 'Escape') keys.classList.remove('on');                      // the browser itself leaves full screen with Esc
   });
   addEventListener('blur', () => { away = true; });                          // the click that brings this window back does not move the story
   canvas.addEventListener('click', () => { CALL.wake(); if (away) away = false; else next(); }); veil.style.pointerEvents = 'none'; addEventListener('resize', fit); fit();
   await CALL.ready(canvas.parentNode); story.warm(); if (ask.has('t')) t = goal = +ask.get('t'); story.clock(t, live, true);
-  tell('Right arrow, space or click: on  \u00b7  Left arrow: back  \u00b7  F: full screen');
+  tell('Right arrow: next  \u00b7  Left arrow: back  \u00b7  F: full screen  \u00b7  H: all keys'); const where = document.getElementById('where');
   const loop = now => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
     live += dt; flow += dt * flowSpeed(t); if (t < goal) { const before = t, sound = rate === 1 ? CALL.story() : null; t = Math.min(goal, before + dt * (sound === null ? rate : 1 + Math.min(0.3, Math.max(-0.3, 3 * (sound - before - dt))))); }      // gently follows the sound
+    const at = 1 + STOPS.findIndex(s => s.t >= goal - 1e-3) + ' / ' + STOPS.length; if (where.textContent !== at) where.textContent = at;
     CALL.follow(t); story.clock(t, live); story.draw(t, live, flow);
   };
   requestAnimationFrame(loop); window.story = Object.assign(story, { at: () => ({ t, goal }) });

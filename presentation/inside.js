@@ -501,7 +501,7 @@ const INSIDE = (() => {
           return { phase: fz > 0 ? 'frozen' : t < 1.2 ? 'ringing' : t < 2.6 || stop ? 'reaching' : 'call' };
         };
         update(-2, -2, 0);
-        if (guardian) return { scene: room.scene, camera: room.camera, front: big.scene, frontCamera: big.camera, length, update, guard: guardian, anchor: guardian.anchor, get anchorRadius() { return guardian.radius; },
+        if (guardian) return { scene: room.scene, camera: room.camera, front: big.scene, frontCamera: big.camera, length, update, guard: guardian, phone: big.body, anchor: guardian.anchor, get anchorRadius() { return guardian.radius; },
           button: { get visible() { return big.button.visible; }, set visible(v) { if (!guardian.active) big.button.visible = v; guardian.show(v); } } };
         return { scene: room.scene, camera: room.camera, front: big.scene, frontCamera: big.camera, length, update, anchor: big.anchor, anchorRadius: big.radius, button: big.button };
       };

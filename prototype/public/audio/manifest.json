@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-12-12T14:13:13.872Z",
+  "voices": {
+    "maria": "XrExE9yKIg1WjnnlVkGX",
+    "scammer_grandson": "TX3LPaxmHKxFdv7VOQHJ",
+    "scammer_police": "agL69Vji082CshT65Tcy",
+    "guardian": "SAz9YHcvj6GT2YYXdXww",
+    "ai_maria": "XrExE9yKIg1WjnnlVkGX",
+    "guardian_out": "SAz9YHcvj6GT2YYXdXww"
+  },
+  "model": "eleven_v4",
+  "lines": {
+    "l03": {
+      "file": "l03.mp3",
+      "hash": "93952b4c",
+      "voice": "TX3LPaxmHKxFdv7VOQHJ",
+      "speaker": "scammer_grandson",
+      "model": "eleven_v4"
+    },
+    "l06": {
+      "file": "l06.mp3",
+      "hash": "920c81c3",
+      "voice": "XrExE9yKIg1WjnnlVkGX",
+      "speaker": "maria",
+      "model": "eleven_v4"
+    },
+    "l07": {
+      "file": "l07.mp3",
+      "hash": "19db1b68",
+      "voice": "TX3LPaxmHKxFdv7VOQHJ",
+      "speaker": "scammer_grandson",
+      "model": "eleven_v4"
+    },
+    "l10": {
+      "file": "l10.mp3",
+      "hash": "a9ab7e5c",
+      "voice": "SAz9YHcvj6GT2YYXdXww",
+      "speaker": "guardian",
+      "model": "eleven_v4"
+    },
+    "l15": {
+      "file": "l15.mp3",
+      "hash": "bf9641d2",
+      "voice": "XrExE9yKIg1WjnnlVkGX",
+      "speaker": "ai_maria",
+      "model": "eleven_v4"
+    },
+    "l16": {
+      "file": "l16.mp3",
+      "hash": "cf52d21d",
+      "voice": "TX3LPaxmHKxFdv7VOQHJ",
+      "speaker": "scammer_grandson",
+      "model": "eleven_v4"
+    },
+    "l18": {
+      "file": "l18.mp3",
+      "hash": "49946e01",
+      "voice": "XrExE9yKIg1WjnnlVkGX",
+      "speaker": "ai_maria",
+      "model": "eleven_v4"
+    },
+    "l19": {
+      "file": "l19.mp3",
+      "hash": "773ef031",
+      "voice": "TX3LPaxmHKxFdv7VOQHJ",
+      "speaker": "scammer_grandson",
+      "model": "eleven_v4"
+    },
+    "l21": {
+      "file": "l21.mp3",
+      "hash": "28088915",
+      "voice": "XrExE9yKIg1WjnnlVkGX",
+      "speaker": "ai_maria",
+      "model": "eleven_v4"
+    },
+    "l28": {
+      "file": "l28.mp3",
+      "hash": "425b2699",
+      "voice": "SAz9YHcvj6GT2YYXdXww",
+      "speaker": "guardian",
+      "model": "eleven_v4"
+    }
+  }
+}

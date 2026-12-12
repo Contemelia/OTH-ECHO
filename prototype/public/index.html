@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guardian · Network scam shield</title>
+  <meta name="claude:search" content="An operations dashboard prototype where an AI in the phone network detects a grandparent scam call and takes over the call in the victim's voice. Press Start to play a scripted shock call with a live transcript, a rising risk score, extracted evidence and agent-to-agent messages to a bank and the police. Dark control-room look; a scam-baiting and fraud-protection demo." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23ff2a3d' d='M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z'/></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/><path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+      <div>
+        <div class="brand-name">Guardian</div>
+        <div class="brand-sub">Scam shield in the phone network · A1 × World Direct · 2036</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="seg" role="tablist" aria-label="Mode">
+        <button id="modeDemo" class="seg-btn active" role="tab">Demo: Maria's call</button>
+        <button id="modeLive" class="seg-btn" role="tab">Live call</button>
+      </div>
+      <button id="btnStart" class="btn primary">▶ Start</button>
+      <button id="btnPause" class="btn" disabled>❚❚ Pause</button>
+      <button id="btnReset" class="btn">↺ Reset</button>
+      <button id="btnTakeover" class="btn danger" title="Manual safety net (Guardian normally takes over by itself)">Manual takeover</button>
+      <select id="speed" class="btn" title="Playback speed">
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+      <select id="lang" class="btn hidden" title="Live speech language">
+        <option value="en-US">English</option>
+        <option value="de-AT">Deutsch (AT)</option>
+      </select>
+      <button id="btnPreload" class="btn ghost" title="Generate and cache all ElevenLabs voices before presenting">Preload voices</button>
+    </div>
+
+    <div class="status" id="status">
+      <span class="pill" id="stEleven">ElevenLabs voices</span>
+      <span class="pill" id="stAgent">Takeover agent</span>
+      <span class="pill" id="stN8n">n8n</span>
+    </div>
+  </header>
+
+  <ol class="steps" id="steps"></ol>
+
+  <main class="grid">
+    <!-- LEFT: the call, risk, signals -->
+    <section class="col left">
+      <div class="card call" id="callCard">
+        <div class="card-h">The call <span class="timer" id="timer">00:00</span></div>
+        <div class="victim">
+          <div class="avatar">MG</div>
+          <div>
+            <div class="v-name">Maria Gruber, 78</div>
+            <div class="v-meta">Innsbruck · landline · Guardian opted in</div>
+          </div>
+        </div>
+        <div class="incoming" id="incoming">
+          <span class="ring-dot"></span>
+          <span>Incoming: <b id="callerShown">+43 664 231 89 07</b> <em>Unknown mobile</em></span>
+        </div>
+
+        <div class="legs" id="legs">
+          <div class="leg" id="legMain">
+            <span class="node scam">Caller</span>
+            <span class="wire"></span>
+            <span class="node maria" id="legMainRight">Maria</span>
+          </div>
+          <div class="leg hidden" id="legSafe">
+            <span class="node maria">Maria</span>
+            <span class="wire safe"></span>
+            <span class="node guardian">Guardian</span>
+            <span class="leg-note">private channel</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card risk">
+        <div class="card-h">Scam risk</div>
+        <div class="risk-row">
+          <div class="risk-num" id="riskNum">0</div>
+          <div class="risk-state" id="riskState">Idle</div>
+        </div>
+        <div class="risk-bar"><div class="risk-fill" id="riskFill"></div><div class="risk-thr" title="Takeover threshold 85"></div></div>
+        <div class="risk-legend"><span>0</span><span>85</span><span>100</span></div>
+        <ul class="policy" id="policy"></ul>
+        <div class="policy-note" id="policyNote">Guardian takes over by itself when every check is green.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">Tactics detected</div>
+        <div class="chips" id="tactics"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">Network signals</div>
+        <ul class="signals" id="signals"></ul>
+      </div>
+    </section>
+
+    <!-- CENTER: transcript -->
+    <section class="col center">
+      <div class="card transcript-card">
+        <div class="card-h">
+          Live transcript
+          <span class="legend">
+            <i class="dot scam"></i>Caller
+            <i class="dot maria"></i>Maria
+            <i class="dot ai"></i>AI-Maria
+            <i class="dot guardian"></i>Guardian
+          </span>
+        </div>
+        <div class="transcript" id="transcript">
+          <div class="placeholder" id="placeholder">
+            <p><b>Demo:</b> press <b>Start</b> to play a real shock-call scam as it happens in Austria, and watch Guardian take over.</p>
+            <p><b>Live:</b> switch to <b>Live call</b>, press Start and play the scammer into the microphone.</p>
+          </div>
+        </div>
+        <div class="live-bar hidden" id="liveBar">
+          <span class="mic" id="micDot"></span>
+          <span id="liveInfo">Microphone off</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: evidence and agent-to-agent actions -->
+    <section class="col right">
+      <div class="card evidence-card">
+        <div class="card-h">Verifiable evidence <span class="count" id="evCount">0</span></div>
+        <ul class="evidence" id="evidence"></ul>
+        <div class="hash" id="hash"></div>
+      </div>
+
+      <div class="card agent">
+        <div class="card-h"><span class="agent-ico bank">€</span>Bank helpline agent <span class="sub">agent-to-agent</span></div>
+        <div class="msgs" id="bank"></div>
+      </div>
+
+      <div class="card agent">
+        <div class="card-h"><span class="agent-ico police">★</span>Police cybercrime unit <span class="sub">case file</span></div>
+        <div class="msgs" id="police"></div>
+      </div>
+
+      <div class="card agent">
+        <div class="card-h"><span class="agent-ico family">♥</span>Family <span class="sub">trusted contacts</span></div>
+        <div class="msgs" id="family"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="takeover-flash hidden" id="flash">
+    <div class="flash-inner">
+      <div class="flash-title">Scam confirmed · Guardian is taking over</div>
+      <div class="flash-sub">Maria moved to a private channel · AI-Maria continues in her own consented voice</div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="summary">
+    <div class="modal-card">
+      <div class="modal-h">
+        <svg class="shield big" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/><path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <div>
+          <div class="modal-title">Scam stopped. Maria's money is safe.</div>
+          <div class="modal-sub" id="sumSub"></div>
+        </div>
+      </div>
+      <div class="sum-cards" id="sumCards"></div>
+      <div class="modal-foot">
+        <span class="quote">"In 2036 the scammer doesn't get the money. He gets a strudel and a police unit."</span>
+        <button class="btn" id="btnClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

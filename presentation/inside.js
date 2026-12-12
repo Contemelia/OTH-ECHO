@@ -320,6 +320,7 @@ const INSIDE = {
       note.position.set(0, -4.68, 0);
       scene.add(note);
       scene.userData.note = note;
+      note.visible = false;      // the N key shows it while the scenes are still stand-ins
 
       const update = (t, live, frozen = 0) => {
         t = Math.min(t, length);

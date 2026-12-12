@@ -6,11 +6,18 @@ A moving 3D page for the pitch. It starts with the InnValley logo, turns into a 
 
 | Key | What it does |
 |---|---|
-| Right arrow, space, Enter or click | on to the next stop (press again to hurry) |
+| Right arrow, space, Enter or click | on to the next stop. A double press counts once; a press later than 0.7 s finishes the move quickly |
 | Left arrow | one stop back |
 | 1 to 9, 0 | jump to a stop |
 | Home | start again |
-| N | hide or show the small "stand-in" note inside the triangles |
+| N | show or hide the small "stand-in" note inside the triangles (hidden at the start) |
+
+## On stage
+
+- Copy the whole `presentation` folder to the pitch laptop and go through the story once. Close other heavy programs.
+- The page has no sound yet.
+- If the live demo runs in between: open the page and the demo in two separate Chrome windows, press F11 in each, and change with Alt+Tab. Full screen with `F` ends when another tab comes to the front.
+- The page waits at every stop as long as you want. If something goes wrong, a number key brings you back to the right stop.
 
 ## What happens
 
@@ -29,7 +36,7 @@ A moving 3D page for the pitch. It starts with the InnValley logo, turns into a 
 
 The moves alone take about 30 seconds, the two scenes inside the triangles 5 and 3 seconds. Both scenes are stand-ins until the scripts are built in.
 
-The split at stop 7 exists in two versions. `CURVED` near the top of `story.js` switches between two straight lines (`false`) and one line that divides into two soft curves (`true`).
+The split at stop 7 exists in two versions. `CURVED` near the top of `story.js` switches between two straight lines (`false`) and two soft curves (`true`). Both start at START, 2026. With `SPLIT` the two curves can run together for a while first, for example `2 * YEAR`.
 
 ## What is still open
 
@@ -44,7 +51,7 @@ Who does what is on the task board, [TASKS.md](../TASKS.md). The scripts for the
 - `frozen` goes from 0 to 1 at the pause (only in `with`).
 - It returns `phase`, 0 to 1: where the light behind is in its ring. 0 = no ring.
 
-If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` too (`scene1`, `scene2`). Everything after it moves along.
+If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` too (`scene1`, `scene2`). Everything after it moves along. The light behind the first scene turns red between second 2.5 and 3.6, because she picks up at 2.6; that is the line with `L.danger` in `story.js`.
 
 ## Files
 
@@ -55,7 +62,7 @@ If a scene gets longer, change its seconds in `BEATS` at the top of `story.js` t
 | `orb.js` | The glowing moving background and its colours (`LOOKS`) |
 | `player.js` | Keys and film export |
 | `shapes.js`, `sprites.js` | Exact logo shapes, pixel figures |
-| `film.py` | Makes pictures or an mp4: `python film.py out --at 6.1,10.6` or `python film.py out --ffmpeg ffmpeg` |
+| `film.py` | Makes pictures or an mp4: `python film.py out --at 6.1,10.6` or `python film.py out --ffmpeg ffmpeg`. Needs Windows, Chrome and Python 3.10 or newer. The folder `out` is not pushed |
 
 Colours are World Direct's own: `#6EA1CF`, `#006EAD`, `#003A5D`, green `#AFCA0B`. Their font is Titillium Web. Green is only used for the answer button, because that button becomes the green dot in their logo.
 

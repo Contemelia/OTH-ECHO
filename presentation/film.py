@@ -18,7 +18,7 @@ ask.add_argument('out', type = pathlib.Path)
 ask.add_argument('--at')
 ask.add_argument('--fps', default = '30')
 ask.add_argument('--width', default = '1920')
-ask.add_argument('--note', default = '1')
+ask.add_argument('--note', default = '0')
 ask.add_argument('--ffmpeg')
 arguments = ask.parse_args()
 place = arguments.out if arguments.at else arguments.out / 'frames'

@@ -600,7 +600,7 @@ function makeStory(canvas, parts) {
     pane.visible = mixIn > 0.002;
     const look = { ...glow(t), pan: c.x, wide: c.w }; renderer.setRenderTarget(null); renderer.clear(); orb.draw(null, look, flow); renderer.render(scene, camera);
     if (agent && u.agent > 0) agentPixels.draw(null, stage, camera, width, height, AGENT.size(part(u.agent, 0.08, 0.95)));
-    if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w } }); renderer.render(mind.scene, camera); }
+    if (mind && agent && u.mind > 0) { mind.update(u.mind, Math.max(0, live - at0.mind), { ...agent.heart, view: { x: c.x, y: c.y, w: c.w }, heard: typeof CALL === 'undefined' ? null : CALL.heard() }); renderer.render(mind.scene, camera); }
   }
 
   function size(w, h) { if (w === width && h === height) return; width = w; height = h; renderer.setSize(w, h, false); innerOrb.setSize(w, h); innerView.setSize(w, h); }

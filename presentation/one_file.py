@@ -8,6 +8,10 @@ import pathlib
 import re
 
 here = pathlib.Path(__file__).resolve().parent
+sounds = here.parent / 'prototype' / 'public' / 'audio'
+if sounds.is_dir():      # the voices of the prototype, so that the page needs no server to play them
+    lines = [f'  {sound.stem}: "{base64.b64encode(sound.read_bytes()).decode("ascii")}",\n' for sound in sorted(sounds.glob('l*.mp3'))]
+    (here / 'voices.js').write_text('// Written by one_file.py from ../prototype/public/audio\nconst VOICES = {\n' + ''.join(lines) + '};\n', encoding = 'utf-8', newline = '\n')
 page = (here / 'index.html').read_text(encoding = 'utf-8')
 
 

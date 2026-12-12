@@ -13,7 +13,7 @@ const MIND = { make(THREE, kit) {
 
   // ---------- letters: the square 5 x 7 letters of the film, drawn with strokes of two small pixels ----------
   const F = {
-    A: '.###.|#...#|#...#|#####|#...#|#...#|#...#', C: '.###.|#...#|#....|#....|#....|#...#|.###.', D: '####.|#...#|#...#|#...#|#...#|#...#|####.', I: '###|.#.|.#.|.#.|.#.|.#.|###', L: '#....|#....|#....|#....|#....|#....|#####',
+    A: '.###.|#...#|#...#|#####|#...#|#...#|#...#', C: '.###.|#...#|#....|#....|#....|#...#|.###.', D: '####.|#...#|#...#|#...#|#...#|#...#|####.', E: '#####|#....|#....|####.|#....|#....|#####', F: '#####|#....|#....|####.|#....|#....|#....', I: '###|.#.|.#.|.#.|.#.|.#.|###', L: '#....|#....|#....|#....|#....|#....|#####',
     M: '#.....#|##...##|#.#.#.#|#..#..#|#.....#|#.....#|#.....#', P: '####.|#...#|#...#|####.|#....|#....|#....', S: '.####|#....|#....|.###.|....#|....#|####.', T: '#####|..#..|..#..|..#..|..#..|..#..|..#..', U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.', W: '#.....#|#.....#|#..#..#|#..#..#|#..#..#|#..#..#|.##.##.',
     a: '.....|.....|.###.|....#|.####|#...#|.####', c: '.....|.....|.###.|#....|#....|#...#|.###.', d: '....#|....#|.####|#...#|#...#|#...#|.####', e: '.....|.....|.###.|#...#|#####|#....|.###.', f: '..##|.#..|###.|.#..|.#..|.#..|.#..', g: '.....|.....|.####|#...#|#...#|.####|....#|.###.',
     h: '#....|#....|#.##.|##..#|#...#|#...#|#...#', i: '#|.|#|#|#|#|#', k: '#...|#...|#..#|#.#.|##..|#.#.|#..#', l: '#|#|#|#|#|#|#', m: '.......|.......|######.|#..#..#|#..#..#|#..#..#|#..#..#', n: '.....|.....|#.##.|##..#|#...#|#...#|#...#', o: '.....|.....|.###.|#...#|#...#|#...#|.###.',
@@ -30,9 +30,9 @@ const MIND = { make(THREE, kit) {
   const square = (x, y, s, color, a = 1) => { s = R(s); if (s < 1 || a <= 0) return; g.globalAlpha = a; g.fillStyle = color; g.fillRect(R(x - s / 2), R(y - s / 2), s, s); g.globalAlpha = 1; };
 
   // ---------- the network ----------
-  const N = [], add = (col, x, y, r, label, at) => { N.push({ col, x, y, r, label, at, end: x + r }); return N.length - 1; };
+  const N = [], add = (col, x, y, r, label, at) => { N.push({ col, x, y, r, label, at, end: x + r, key: label.join(' ') }); return N.length - 1; };
   const call = add(0, 160, 150, 19, ['Call'], 0.46);
-  const seen = ['Authority', 'Shock', 'Urgency', 'Money', 'Isolation', 'Courier'].map((t, i) => add(1, 216, 88 + 25 * i, 7, [t], 0.5 + 0.018 * i));
+  const seen = ['Family', 'Emergency', 'Money', 'Urgency', 'Courier', 'Secrecy'].map((t, i) => add(1, 216, 88 + 25 * i, 7, [t], 0.5 + 0.018 * i));
   const scam = add(2, 334, 150, 24, ['Scam'], 0.6);
   const acts = [['Takes over', 'the call'], ['Warns the', 'family'], ['Alerts the', 'police'], ['Saves the', 'evidence']].map((t, i) => add(3, 386, 96 + 36 * i, 7, t, 0.64 + 0.018 * i));
   N.forEach(n => { if (n.col === 1) n.end = n.x + 12 + wide(n.label[0], SMALL) + 3; });
@@ -52,10 +52,19 @@ const MIND = { make(THREE, kit) {
     x = R(x); y = R(y); c = R(c); const gap = Math.max(1, R(c / 6)), s = c - gap; disc(x, y, c * 6.3 + 2 * beat, C.lime, 0.16 * a * back); disc(x, y, c * 5.6 + beat, C.lime, 0.3 * a * back); disc(x, y, c * 5 * back, '#001f33', a);
     g.globalAlpha = a; CELLS.forEach(o => { g.fillStyle = o.color; g.fillRect(x + o.x * c - (s >> 1), y + o.y * c - (s >> 1), s, s); }); g.globalAlpha = 1; };
 
+  const lit = t => t < -0.1 ? 0 : t < 0 ? ease(span(t, -0.1, 0)) : mix(1, 0.6, ease(span(t, 0.35, 1)));      // a flash when the word is spoken, then it stays lit
+  const VOICE = { scammer: '#ff4148', maria: '#C4E2FA', guardian: C.lime, ai: C.lime };
+  function phone(x, y, heard, live) {                                       // the call itself, in place of the first point
+    const s = out(span(heard.time, 0, 0.35)), w = R(21 * s), h = R(36 * s), c = VOICE[heard.who]; if (w < 3) return; const box = (a, b, d, e, f) => { g.fillStyle = f; g.fillRect(x - a + 2, y - b, 2 * a - 4, 2 * b); g.fillRect(x - a, y - b + 2, 2 * a, 2 * b - 4); };
+    g.globalAlpha = 0.35 + 0.4 * heard.level; box(w + 3, h + 3, 0, 0, c); g.globalAlpha = 1; box(w, h, 0, 0, C.light); box(w - 2, h - 2, 0, 0, '#001f33'); if (s < 0.9) return;
+    text('Call', x - R(wide('Call', SMALL) / 2), y - 27, C.white, SMALL); g.fillStyle = c;
+    for (let i = -4; i <= 4; i++) { const b = 2 + R((0.35 + 0.65 * Math.abs(Math.sin(live * 9 + i * 2.1))) * heard.level * (17 - 2.2 * Math.abs(i))); g.fillRect(x + i * 4 - 1, y + 2 - b, 2, 2 * b); }
+    disc(x, y + 26, 5, heard.who === 'scammer' || heard.who === 'maria' ? '#d6252b' : C.lime); }
+
   function update(k, live, from) {
     g.clearRect(0, 0, W, H);
     const v = from.view || { x: kit.x0 + kit.width / 2, y: kit.y0 + kit.height / 2, w: kit.width }, px = W / v.w, fx = R(W / 2 + (from.x - v.x) * px), fy = R(H / 2 - (from.y - v.y) * px), fr = 2.6 * px;
-    const beat = 0.5 + 0.5 * Math.sin(live * 4.4), run = ease(span(k, 0.76, 0.86)), waves = [0, 1].map(i => (live + i * CYCLE) % (2 * CYCLE)).filter(t => t < RUN + 0.9);
+    const beat = 0.5 + 0.5 * Math.sin(live * 4.4), run = ease(span(k, 0.76, 0.86)), heard = k >= 1 && from.heard || null, since = key => heard && key in heard.at ? heard.time - heard.at[key] : -9, waves = heard ? [] : [0, 1].map(i => (live + i * CYCLE) % (2 * CYCLE)).filter(t => t < RUN + 0.9);
 
     // 1 lines, and the ones that carry a signal glow
     const tie = ease(span(k, 0.66, 0.8)), x1 = N[call].x - N[call].r - 2, x0 = fx + 14;
@@ -64,6 +73,7 @@ const MIND = { make(THREE, kit) {
     LINES.forEach((l, i) => {
       const grow = ease(span(k, [0.56, 0.64, 0.68][l.stage] + l.late * 0.04, [0.7, 0.76, 0.8][l.stage] + l.late * 0.04)), n = Math.floor(grow * l.pts.length); if (!n) return;
       let glow = 0; waves.forEach(t => { const s = span(t, when[l.stage][0] + l.late * 0.16, when[l.stage][0] + l.late * 0.16 + when[l.stage][1]); if (s > 0) glow = Math.max(glow, s < 1 ? ease(span(s, 0, 0.3)) : 1 - ease(span(t, when[l.stage][0] + l.late * 0.16 + when[l.stage][1], when[l.stage][0] + l.late * 0.16 + when[l.stage][1] + 0.5))); if (s > 0 && s < 1) runs.push([l, s]); });
+      if (heard) { const q = since(l.stage === 1 ? l.from.key : l.to.key) - (l.stage === 1 ? 0.7 : 0), s = span(q, -0.55, 0); if (s > 0) glow = lit(q + 0.45); if (s > 0 && s < 1) runs.push([l, s]); }      // the call is playing: the signals follow the words
       g.fillStyle = C.light; for (let j = 0; j < n; j++) g.fillRect(l.pts[j][0], l.pts[j][1], 2, 2);
       if (glow * run > 0) { g.globalAlpha = glow * run; g.fillStyle = l.stage === 2 ? C.lime : C.blue; for (let j = 0; j < n; j++) g.fillRect(l.pts[j][0], l.pts[j][1], 2, 2); g.globalAlpha = 1; }
     });
@@ -71,7 +81,7 @@ const MIND = { make(THREE, kit) {
 
     // 2 points and labels
     N.forEach(n => {
-      const s = out(span(k, n.at, n.at + 0.1)), big = n.r > 10; if (s <= 0) return; let h = 0; waves.forEach(t => { h = Math.max(h, hit(n, t)); }); h *= run;
+      const s = out(span(k, n.at, n.at + 0.1)), big = n.r > 10; if (s <= 0) return; let h = 0; waves.forEach(t => { h = Math.max(h, hit(n, t)); }); if (heard) h = n.col === 0 ? heard.level : Math.max(lit(since(n.key)), n === N[scam] ? 0.09 * N.filter(m => m.col === 1 && since(m.key) > 0.6).length : 0); h *= run;
       disc(n.x, n.y, n.r + (big ? 7 : 5) * h, C.lime, 0.5 * h);
       const r = n.r * s; disc(n.x, n.y, r, C.dark); disc(n.x, n.y, r - 2, C.white);
       if (big) { disc(n.x, n.y, r - 4, C.blue); disc(n.x, n.y, r - 4, C.dark, h); } else { disc(n.x, n.y, r - 3, C.blue); disc(n.x, n.y, r - 3, C.lime, h); }
@@ -79,6 +89,7 @@ const MIND = { make(THREE, kit) {
       if (big) text(n.label[0], n.x - R(wide(n.label[0], SMALL) / 2), n.y - 5, C.white, SMALL, t);
       else n.label.forEach((w, i) => text(w, n.x + 12, n.y - (n.label.length > 1 ? 12 : 5) + 13 * i, C.dark, SMALL, t));
     });
+    if (heard) phone(N[call].x, N[call].y, heard, live);
     HEAD.forEach(([t, x, y, at]) => { const a = span(k, at, at + 0.14); if (a > 0) text(t, x, y, C.blue, BIG, a); });
 
     // 3 the heart flies out, grows and comes apart; a small core stays in the chest
